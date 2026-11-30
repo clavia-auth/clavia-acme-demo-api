@@ -220,13 +220,14 @@ final class ProvisionTest extends TestCase
     /** @param list<Provisioned> $items */
     private function modelOf(array $items): Outcome
     {
+        $outcome = null;
         foreach ($items as $item) {
             if ($item->name === Provision::MODEL || $item->name === Provision::NO_ENGINE) {
-                return $item->outcome;
+                $outcome = $item->outcome;
             }
         }
 
-        return self::fail('The report says nothing about the model.');
+        return $outcome ?? self::fail('The report says nothing about the model.');
     }
 
     /**
