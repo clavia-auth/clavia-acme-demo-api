@@ -16,10 +16,9 @@ defines this API, its roles and both clients at Clavia. Expense reports, OpenFGA
 
 ## Run it locally (https)
 
-1. A running Clavia (`make up install key migrate seed` in its checkout: it creates the `clavia-edge` network this stack
-   joins). `make seed` prints the administrator machine client (the line "… machine client `<id>`, granted every
-   management scope"; its secret is `dev-m2m-secret-for-local-development-only`): put them in `.env`
-   (`cp .env.example .env`, `CLAVIA_MANAGEMENT_CLIENT_ID`, `CLAVIA_MANAGEMENT_CLIENT_SECRET`). Not the
+1. A running Clavia (`make up install key migrate seed` in its checkout: it creates the `clavia-edge` network this
+   stack joins). `cp .env.example .env`: it already holds the administrator machine client `make seed` registers
+   (`clavia-dev-machine`, fixed since clavia-auth/clavia#293, so a `make reset` no longer invalidates it). Never the
    `CLAVIA_CLIENT_ID` of the dashboard's `.env.local` block, which is another client and gets `unauthorized_client`.
 2. `make setup`: mkcert certificates, the `/etc/hosts` line (`127.0.0.2 app.acme.test api.acme.test`) and, on macOS, the
    loopback alias, with sudo. Clavia binds `127.0.0.1:443`, the demo `127.0.0.2:443`.
