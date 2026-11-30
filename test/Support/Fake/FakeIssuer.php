@@ -75,7 +75,7 @@ final class FakeIssuer implements ClientInterface
     {
         $this->requests[] = $request;
         if ($this->down) {
-            throw new class ('The issuer is unreachable.') extends RuntimeException implements ClientExceptionInterface {
+            throw new class ('Issuer unreachable.') extends RuntimeException implements ClientExceptionInterface {
             };
         }
 
