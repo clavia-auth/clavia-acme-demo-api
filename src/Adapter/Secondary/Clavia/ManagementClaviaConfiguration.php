@@ -19,6 +19,8 @@ use Acme\Expenses\Application\Provisioning\Outcome;
 use Acme\Expenses\Application\Provisioning\Provisioned;
 use Acme\Expenses\Application\Provisioning\Resource;
 use Acme\Expenses\Application\Provisioning\RoleBlueprint;
+use Acme\Expenses\Application\Provisioning\AcmeBlueprint;
+use Acme\Expenses\Application\Provisioning\UserBlueprint;
 use Clavia\Sdk\Management\ManagementClient;
 use Override;
 use UnexpectedValueException;
@@ -144,6 +146,36 @@ final readonly class ManagementClaviaConfiguration implements ClaviaConfiguratio
         $secret = $rotateSecret ? self::string($clients->rotateSecret($id), 'client_secret') : null;
 
         return new Provisioned(Resource::Client, $client->name, $id, Outcome::Updated, $secret);
+    }
+
+    #[Override]
+    public function ensureUser(UserBlueprint $user, array $roleIds): Provisioned
+    {
+        $users = $this->management->users();
+        $existing = $this->find(
+            $users->list(['q' => $user->email, 'per_page' => self::PER_PAGE]),
+            'email',
+            $user->email,
+        );
+        if ($existing === null) {
+            $created = $users->create([
+                'email' => $user->email,
+                'password' => AcmeBlueprint::DEMO_PASSWORD,
+                'email_verified' => true,
+                'name' => $user->name(),
+                'given_name' => $user->givenName,
+                'family_name' => $user->familyName,
+            ]);
+            $id = self::string($created, 'id');
+            $outcome = Outcome::Created;
+        } else {
+            $id = self::string($existing, 'id');
+            $outcome = Outcome::Updated;
+        }
+        // update:roles, not update:users: handing out roles is the authority this run is about.
+        $users->setRoles($id, ['role_ids' => $roleIds]);
+
+        return new Provisioned(Resource::User, $user->email, $id, $outcome);
     }
 
     /**

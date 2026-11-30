@@ -18,6 +18,7 @@ use Acme\Expenses\Application\Provisioning\Outcome;
 use Acme\Expenses\Application\Provisioning\Provisioned;
 use Acme\Expenses\Application\Provisioning\Resource;
 use Acme\Expenses\Application\Provisioning\RoleBlueprint;
+use Acme\Expenses\Application\Provisioning\UserBlueprint;
 use Override;
 
 use function array_key_exists;
@@ -57,6 +58,17 @@ final class FakeClaviaConfiguration implements ClaviaConfiguration
     public function ensureClient(ClientBlueprint $client, bool $rotateSecret): Provisioned
     {
         return $this->ensure(Resource::Client, $client->name, $rotateSecret);
+    }
+
+    /** @var array<string, list<string>> the role ids each person was made to hold, by address */
+    public array $userRoles = [];
+
+    #[Override]
+    public function ensureUser(UserBlueprint $user, array $roleIds): Provisioned
+    {
+        $this->userRoles[$user->email] = $roleIds;
+
+        return $this->ensure(Resource::User, $user->email, null);
     }
 
     private function ensure(Resource $resource, string $name, ?bool $rotate): Provisioned

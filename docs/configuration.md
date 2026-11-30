@@ -38,6 +38,21 @@ Each permission is `{resource_server_id, value}`. Management API: `POST /api/v1/
 given to a person with `PUT /api/v1/users/{id}/roles` (`update:roles`), and a role changes with `PATCH /api/v1/roles/{id}`. A role is not a business rule: whether a manager may approve
 **this** report (their team's, below a limit) is the next slice, decided by OpenFGA, not by the token.
 
+### The cast
+
+`acme:provision` also makes four people, so the demo can be signed into at once. Each holds exactly the role listed
+(`PUT /api/v1/users/{id}/roles`, run again at every provisioning), and they all share the public development password
+`acme-demo-password` (`AcmeBlueprint::DEMO_PASSWORD`), set when the account is made and never changed afterwards.
+
+| Person | Address | Role |
+|---|---|---|
+| Alice Martin | `alice@acme.test` | `employee` |
+| Bob Durand | `bob@acme.test` | `manager` |
+| Carol Bernard | `carol@acme.test` | `finance` |
+| Mallaury Petit | `mallaury@acme.test` | `admin` |
+
+Their addresses are verified, so they sign in at once. A role given by hand to one of them is taken away at the next run.
+
 ## 3. The web application client: Acme Expenses (the Next.js app)
 
 A confidential client, because the Next.js server holds its secret: a backend for frontend. No token reaches a browser.

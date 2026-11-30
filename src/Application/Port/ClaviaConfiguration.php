@@ -15,6 +15,7 @@ use Acme\Expenses\Application\Provisioning\ApiBlueprint;
 use Acme\Expenses\Application\Provisioning\ClientBlueprint;
 use Acme\Expenses\Application\Provisioning\Provisioned;
 use Acme\Expenses\Application\Provisioning\RoleBlueprint;
+use Acme\Expenses\Application\Provisioning\UserBlueprint;
 
 /**
  * The configuration of the authorization server the demo runs against, in the demo's words. Each method makes the
@@ -30,4 +31,12 @@ interface ClaviaConfiguration
 
     /** @param bool $rotateSecret give an existing client a new secret, returned once */
     public function ensureClient(ClientBlueprint $client, bool $rotateSecret): Provisioned;
+
+    /**
+     * Makes the person (found by address) with the demo password when missing, never changing the password of one that
+     * exists, and makes them hold exactly these roles.
+     *
+     * @param list<string> $roleIds the ids Clavia gave the roles, from {@see self::ensureRole()}
+     */
+    public function ensureUser(UserBlueprint $user, array $roleIds): Provisioned;
 }

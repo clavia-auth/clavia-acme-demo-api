@@ -17,6 +17,7 @@ use Acme\Expenses\Application\Provisioning\Blueprint;
 use Acme\Expenses\Application\Provisioning\ClientKind;
 use Acme\Expenses\Application\Provisioning\PermissionBlueprint;
 use Acme\Expenses\Application\Provisioning\RoleBlueprint;
+use Acme\Expenses\Application\Provisioning\UserBlueprint;
 use Acme\Expenses\Domain\Shared\InvalidValue;
 use PHPUnit\Framework\TestCase;
 
@@ -35,6 +36,33 @@ final class BlueprintTest extends TestCase
         $this->expectException(InvalidValue::class);
 
         new Blueprint($api, [new RoleBlueprint('manager', 'Manages', ['approve:expenses'])], []);
+    }
+
+    public function testAPersonCannotHoldARoleTheBlueprintDoesNotDefine(): void
+    {
+        $api = new ApiBlueprint('https://api.acme.test', 'API', [], true, 'opaque');
+
+        $this->expectException(InvalidValue::class);
+
+        new Blueprint($api, [], [], [new UserBlueprint('zed@acme.test', 'Zed', 'Zed', ['admin'])]);
+    }
+
+    public function testTheCastHoldsOneRoleEach(): void
+    {
+        $users = AcmeBlueprint::forHosts('https://api.acme.test', 'https://app.acme.test')->users;
+
+        self::assertSame(
+            [
+                'alice@acme.test' => ['employee'],
+                'bob@acme.test' => ['manager'],
+                'carol@acme.test' => ['finance'],
+                'mallaury@acme.test' => ['admin'],
+            ],
+            array_combine(
+                array_map(static fn (UserBlueprint $user): string => $user->email, $users),
+                array_map(static fn (UserBlueprint $user): array => $user->roles, $users),
+            ),
+        );
     }
 
     public function testTheDemoBlueprintHoldsTogether(): void

@@ -30,7 +30,7 @@ final class ProvisionTest extends TestCase
         $this->provision = new Provision($this->clavia);
     }
 
-    public function testTheApiComesFirstThenTheRolesThenTheClients(): void
+    public function testTheApiComesFirstThenTheRolesThenTheClientsThenThePeople(): void
     {
         ($this->provision)(AcmeBlueprint::forHosts('https://api.acme.test', 'https://app.acme.test'));
 
@@ -42,7 +42,27 @@ final class ProvisionTest extends TestCase
             'role admin',
             'client Acme Expenses',
             'client Acme Expenses API',
+            'user alice@acme.test',
+            'user bob@acme.test',
+            'user carol@acme.test',
+            'user mallaury@acme.test',
         ], $this->clavia->calls);
+    }
+
+    public function testEveryPersonHoldsTheRolesOfTheCast(): void
+    {
+        ($this->provision)(AcmeBlueprint::forHosts('https://api.acme.test', 'https://app.acme.test'));
+
+        // The fake numbers what it makes in order: API_1, then the roles employee, manager, finance, admin.
+        self::assertSame(
+            [
+                'alice@acme.test' => ['role_2'],
+                'bob@acme.test' => ['role_3'],
+                'carol@acme.test' => ['role_4'],
+                'mallaury@acme.test' => ['role_5'],
+            ],
+            $this->clavia->userRoles,
+        );
     }
 
     public function testEveryRoleIsGivenItsPermissionsOnTheApiJustMade(): void

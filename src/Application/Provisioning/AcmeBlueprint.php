@@ -26,6 +26,9 @@ final class AcmeBlueprint
         'export:expenses' => 'Export approved expense reports to accounting',
     ];
 
+    /** The password of every person of the cast: public, for a demo on a laptop. */
+    public const string DEMO_PASSWORD = 'acme-demo-password';
+
     /** @return list<string> */
     public static function permissionValues(): array
     {
@@ -67,6 +70,12 @@ final class AcmeBlueprint
                 ),
                 // Introspects the opaque tokens and, later, speaks for the API at the Authorization API.
                 new ClientBlueprint('Acme Expenses API', ClientKind::Machine),
+            ],
+            [
+                new UserBlueprint('alice@acme.test', 'Alice', 'Martin', ['employee']),
+                new UserBlueprint('bob@acme.test', 'Bob', 'Durand', ['manager']),
+                new UserBlueprint('carol@acme.test', 'Carol', 'Bernard', ['finance']),
+                new UserBlueprint('mallaury@acme.test', 'Mallaury', 'Petit', ['admin']),
             ],
         );
     }

@@ -25,6 +25,8 @@ defines this API, its roles and both clients at Clavia. Expense reports, OpenFGA
    loopback alias, with sudo. Clavia binds `127.0.0.1:443`, the demo `127.0.0.2:443`.
 3. `make up install provision`: containers, dependencies, then Clavia configured for the demo; client ids and secrets
    land in `var/credentials.env`.
+   It also makes four people to sign in as (password `acme-demo-password`): `alice@acme.test` (employee),
+   `bob@acme.test` (manager), `carol@acme.test` (finance), `mallaury@acme.test` (admin).
 4. Put the API's id and secret in `.env` (`CLAVIA_API_CLIENT_ID`, `CLAVIA_API_CLIENT_SECRET`), run `make up` again, and
    fill the app's `.env.local` from the same file.
 

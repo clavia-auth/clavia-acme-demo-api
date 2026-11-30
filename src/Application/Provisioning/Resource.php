@@ -17,4 +17,5 @@ enum Resource: string
     case Api = 'API';
     case Role = 'role';
     case Client = 'client';
+    case User = 'user';
 }

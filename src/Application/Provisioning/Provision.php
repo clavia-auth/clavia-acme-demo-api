@@ -15,7 +15,7 @@ use Acme\Expenses\Application\Port\ClaviaConfiguration;
 
 /**
  * Brings Clavia to the blueprint: the API and its permissions first, then the roles that grant them, then the
- * clients. Nothing here knows how Clavia is reached.
+ * clients, then the people and the roles they hold. Nothing here knows how Clavia is reached.
  */
 final readonly class Provision
 {
@@ -27,11 +27,21 @@ final readonly class Provision
     {
         $api = $this->clavia->ensureApi($blueprint->api);
         $done = [$api];
+        $roleIds = [];
         foreach ($blueprint->roles as $role) {
-            $done[] = $this->clavia->ensureRole($role, $api->id);
+            $made = $this->clavia->ensureRole($role, $api->id);
+            $roleIds[$role->name] = $made->id;
+            $done[] = $made;
         }
         foreach ($blueprint->clients as $client) {
             $done[] = $this->clavia->ensureClient($client, $rotateSecrets);
+        }
+        foreach ($blueprint->users as $user) {
+            $ids = [];
+            foreach ($user->roles as $name) {
+                $ids[] = $roleIds[$name];
+            }
+            $done[] = $this->clavia->ensureUser($user, $ids);
         }
 
         return new ProvisioningReport($done);

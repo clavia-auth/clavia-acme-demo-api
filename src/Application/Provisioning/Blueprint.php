@@ -13,6 +13,7 @@ namespace Acme\Expenses\Application\Provisioning;
 
 use Acme\Expenses\Domain\Shared\InvalidValue;
 
+use function array_map;
 use function in_array;
 use function sprintf;
 
@@ -22,15 +23,30 @@ final readonly class Blueprint
     /**
      * @param list<RoleBlueprint> $roles
      * @param list<ClientBlueprint> $clients
+     * @param list<UserBlueprint> $users
      */
-    public function __construct(public ApiBlueprint $api, public array $roles, public array $clients)
-    {
+    public function __construct(
+        public ApiBlueprint $api,
+        public array $roles,
+        public array $clients,
+        public array $users = [],
+    ) {
         $defined = $api->permissionValues();
         foreach ($roles as $role) {
             foreach ($role->permissions as $permission) {
                 if (!in_array($permission, $defined, true)) {
                     throw new InvalidValue(
                         sprintf('The role %s grants %s, which the API does not define.', $role->name, $permission),
+                    );
+                }
+            }
+        }
+        $names = array_map(static fn (RoleBlueprint $role): string => $role->name, $roles);
+        foreach ($users as $user) {
+            foreach ($user->roles as $name) {
+                if (!in_array($name, $names, true)) {
+                    throw new InvalidValue(
+                        sprintf('%s holds the role %s, which the blueprint does not define.', $user->email, $name),
                     );
                 }
             }
