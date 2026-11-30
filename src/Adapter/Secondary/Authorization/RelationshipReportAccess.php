@@ -45,8 +45,7 @@ final readonly class RelationshipReportAccess implements ReportAccess
         private ExpenseReportRepository $reports,
         private Decisions $decisions,
         private Relationships $relationships,
-    )
-    {
+    ) {
     }
 
     #[Override]
