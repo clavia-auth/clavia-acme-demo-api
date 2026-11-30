@@ -1,0 +1,59 @@
+# The hexagon, enforced: dependencies point inward only. A violation is a build failure, not a review comment.
+# Domain imports nothing; Application imports the domain; the two kinds of adapter never import each other;
+# Configuration is plain data; Bootstrap, the composition root, alone may import every layer.
+deptrac:
+  paths:
+    - ./src
+  layers:
+    - name: Domain
+      collectors:
+        - type: directory
+          value: src/Domain/.*
+    - name: Application
+      collectors:
+        - type: directory
+          value: src/Application/.*
+    - name: PrimaryAdapter
+      collectors:
+        - type: directory
+          value: src/Adapter/Primary/.*
+    - name: SecondaryAdapter
+      collectors:
+        - type: directory
+          value: src/Adapter/Secondary/.*
+    - name: Configuration
+      collectors:
+        - type: directory
+          value: src/Configuration/.*
+    - name: Bootstrap
+      collectors:
+        - type: directory
+          value: src/Bootstrap/.*
+    - name: Vendor
+      collectors:
+        - type: classNameRegex
+          value: '#^(Clavia|Fig|GuzzleHttp|Laminas|Mezzio|Monolog|Psr|Symfony)\\#'
+        - type: classNameRegex
+          value: '#^Redis$#'
+  ruleset:
+    Domain: []
+    Application:
+      - Domain
+    PrimaryAdapter:
+      - Application
+      - Domain
+      - Configuration
+      - Vendor
+    SecondaryAdapter:
+      - Application
+      - Domain
+      - Configuration
+      - Vendor
+    Configuration: []
+    Bootstrap:
+      - Domain
+      - Application
+      - PrimaryAdapter
+      - SecondaryAdapter
+      - Configuration
+      - Vendor

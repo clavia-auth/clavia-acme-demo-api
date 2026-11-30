@@ -1,0 +1,160 @@
+<?php
+
+/**
+ * This file is part of clavia-auth/clavia-acme-demo-api, the Acme Expenses demo API for Clavia.
+ *
+ * @license   BSD-3-Clause — see the LICENSE file distributed with this source code.
+ * @copyright Copyright (c) 2026 Phayne Limited. (https://phayne.io)
+ */
+
+declare(strict_types=1);
+
+namespace Acme\Expenses\Adapter\Secondary\Clavia;
+
+use Acme\Expenses\Application\Port\ClaviaConfiguration;
+use Acme\Expenses\Application\Provisioning\ApiBlueprint;
+use Acme\Expenses\Application\Provisioning\ClientBlueprint;
+use Acme\Expenses\Application\Provisioning\ClientKind;
+use Acme\Expenses\Application\Provisioning\Outcome;
+use Acme\Expenses\Application\Provisioning\Provisioned;
+use Acme\Expenses\Application\Provisioning\Resource;
+use Acme\Expenses\Application\Provisioning\RoleBlueprint;
+use Clavia\Sdk\Management\ManagementClient;
+use UnexpectedValueException;
+
+use function is_array;
+use function is_string;
+use function sprintf;
+
+/**
+ * {@see ClaviaConfiguration} through Clavia's Management API, on the SDK's client. Each `ensure` looks the thing up
+ * by its identifier or name (the lists are searched literally, then matched exactly), makes it when it is missing and
+ * otherwise sends the blueprint's whole state, so a second run changes nothing.
+ */
+final readonly class ManagementClaviaConfiguration implements ClaviaConfiguration
+{
+    private const int PER_PAGE = 100;
+
+    public function __construct(private ManagementClient $management)
+    {
+    }
+
+    public function ensureApi(ApiBlueprint $api): Provisioned
+    {
+        $permissions = [];
+        foreach ($api->permissions as $permission) {
+            $permissions[] = ['value' => $permission->value, 'description' => $permission->description];
+        }
+        $state = [
+            'name' => $api->name,
+            'permissions' => $permissions,
+            'enforce_policies' => $api->enforceRoles,
+            'access_token_format' => $api->accessTokenFormat,
+        ];
+
+        $servers = $this->management->resourceServers();
+        $existing = $this->find($servers->list(['q' => $api->identifier, 'per_page' => self::PER_PAGE]), 'identifier', $api->identifier);
+        if ($existing === null) {
+            $created = $servers->create(['identifier' => $api->identifier] + $state);
+
+            return new Provisioned(Resource::Api, $api->name, self::string($created, 'id'), Outcome::Created);
+        }
+        $id = self::string($existing, 'id');
+        $servers->update($id, $state);
+
+        return new Provisioned(Resource::Api, $api->name, $id, Outcome::Updated);
+    }
+
+    public function ensureRole(RoleBlueprint $role, string $apiId): Provisioned
+    {
+        $permissions = [];
+        foreach ($role->permissions as $value) {
+            $permissions[] = ['resource_server_id' => $apiId, 'value' => $value];
+        }
+
+        $roles = $this->management->roles();
+        $existing = $this->find($roles->list(['q' => $role->name, 'per_page' => self::PER_PAGE]), 'name', $role->name);
+        if ($existing === null) {
+            $created = $roles->create([
+                'name' => $role->name,
+                'description' => $role->description,
+                'permissions' => $permissions,
+            ]);
+
+            return new Provisioned(Resource::Role, $role->name, self::string($created, 'id'), Outcome::Created);
+        }
+        $id = self::string($existing, 'id');
+        $roles->update($id, ['description' => $role->description, 'permissions' => $permissions]);
+
+        return new Provisioned(Resource::Role, $role->name, $id, Outcome::Updated);
+    }
+
+    public function ensureClient(ClientBlueprint $client, bool $rotateSecret): Provisioned
+    {
+        $state = match ($client->kind) {
+            ClientKind::WebApplication => [
+                'name' => $client->name,
+                'token_endpoint_auth_method' => 'client_secret_basic',
+                'grant_types' => ['authorization_code', 'refresh_token'],
+                'response_types' => ['code'],
+                'redirect_uris' => $client->redirectUris,
+                'post_logout_redirect_uris' => $client->postLogoutRedirectUris,
+                'backchannel_logout_uri' => $client->backChannelLogoutUri,
+                'backchannel_logout_session_required' => $client->backChannelLogoutUri !== null,
+            ],
+            ClientKind::Machine => [
+                'name' => $client->name,
+                'token_endpoint_auth_method' => 'client_secret_basic',
+                'grant_types' => ['client_credentials'],
+            ],
+        };
+
+        $clients = $this->management->clients();
+        $existing = $this->find($clients->list(['q' => $client->name, 'per_page' => self::PER_PAGE]), 'name', $client->name);
+        if ($existing === null) {
+            $created = $clients->create($state + ['client_type' => 'confidential', 'is_first_party' => true]);
+
+            return new Provisioned(
+                Resource::Client,
+                $client->name,
+                self::string($created, 'id'),
+                Outcome::Created,
+                self::string($created, 'client_secret'),
+            );
+        }
+        $id = self::string($existing, 'id');
+        $clients->update($id, $state);
+        $secret = $rotateSecret ? self::string($clients->rotateSecret($id), 'client_secret') : null;
+
+        return new Provisioned(Resource::Client, $client->name, $id, Outcome::Updated, $secret);
+    }
+
+    /**
+     * @param array<array-key, mixed> $page a list answer, `{items, total, page, per_page}`
+     * @return array<array-key, mixed>|null the item whose `$key` is exactly `$value`
+     */
+    private function find(array $page, string $key, string $value): ?array
+    {
+        $items = $page['items'] ?? [];
+        if (!is_array($items)) {
+            return null;
+        }
+        foreach ($items as $item) {
+            if (is_array($item) && ($item[$key] ?? null) === $value) {
+                return $item;
+            }
+        }
+
+        return null;
+    }
+
+    /** @param array<array-key, mixed> $data */
+    private static function string(array $data, string $key): string
+    {
+        $value = $data[$key] ?? null;
+
+        return is_string($value) && $value !== ''
+            ? $value
+            : throw new UnexpectedValueException(sprintf('Clavia\'s answer has no "%s".', $key));
+    }
+}

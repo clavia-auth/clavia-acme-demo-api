@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<psalm
+    errorLevel="1"
+    resolveFromConfigFile="true"
+    findUnusedBaselineEntry="true"
+    findUnusedCode="false"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns="https://getpsalm.org/schema/config"
+    xsi:schemaLocation="https://getpsalm.org/schema/config vendor/vimeo/psalm/config.xsd"
+>
+    <projectFiles>
+        <directory name="src"/>
+        <directory name="test"/>
+        <ignoreFiles allowMissingFiles="true">
+            <directory name="vendor"/>
+        </ignoreFiles>
+    </projectFiles>
+    <issueHandlers>
+        <!--
+            web-token/jwt-library 4.3 deprecates the EdDSA algorithm class that clavia-auth/clavia-php still uses
+            for DPoP proofs; the SDK suppresses it the same way. This one class only.
+        -->
+        <DeprecatedClass>
+            <errorLevel type="suppress">
+                <referencedClass name="Jose\Component\Signature\Algorithm\EdDSA"/>
+            </errorLevel>
+        </DeprecatedClass>
+    </issueHandlers>
+    <plugins>
+        <pluginClass class="Psalm\PhpUnitPlugin\Plugin"/>
+    </plugins>
+</psalm>

@@ -1,0 +1,20 @@
+#!/usr/bin/env php
+<?php
+
+/**
+ * This file is part of clavia-auth/clavia-acme-demo-api, the Acme Expenses demo API for Clavia.
+ *
+ * @license   BSD-3-Clause — see the LICENSE file distributed with this source code.
+ * @copyright Copyright (c) 2026 Phayne Limited. (https://phayne.io)
+ */
+
+declare(strict_types=1);
+
+use Symfony\Component\Console\Application;
+
+chdir(dirname(__DIR__));
+require 'vendor/autoload.php';
+
+$container = require 'config/container.php';
+
+exit($container->get(Application::class)->run());

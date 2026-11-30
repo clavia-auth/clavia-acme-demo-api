@@ -1,0 +1,108 @@
+openapi: 3.0.3
+info:
+  title: Acme Expenses API
+  version: '1'
+  description: |
+    The resource server of the Acme Expenses demo for Clavia. It accepts access tokens issued by Clavia for the
+    audience it is registered under; `/.well-known/oauth-protected-resource` (RFC 9728) names the authorization
+    server. `info.version` is the API's own version, the `v1` of its paths.
+servers:
+  - url: https://api.acme.test
+paths:
+  /healthz:
+    get:
+      summary: Health
+      description: The process answers. It touches neither Redis nor Clavia.
+      operationId: health
+      responses:
+        '200':
+          description: The API is up.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    enum: [ok]
+  /.well-known/oauth-protected-resource:
+    get:
+      summary: Protected resource metadata
+      description: RFC 9728. Which authorization server issues tokens for this API, and the scopes it defines.
+      operationId: protectedResourceMetadata
+      responses:
+        '200':
+          description: The metadata.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [resource, authorization_servers]
+                properties:
+                  resource:
+                    type: string
+                  authorization_servers:
+                    type: array
+                    items:
+                      type: string
+                  scopes_supported:
+                    type: array
+                    items:
+                      type: string
+  /v1/me:
+    get:
+      summary: Who is calling
+      description: Who the access token acts for. Never the token.
+      operationId: readMe
+      security:
+        - bearer: []
+        - dpop: []
+      responses:
+        '200':
+          description: The caller.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      description: An access token Clavia issued for this API.
+    dpop:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: A DPoP-bound access token (`Authorization: DPoP`) with its proof in the `DPoP` header (RFC 9449).
+  responses:
+    Unauthorized:
+      description: |
+        No usable access token. The `WWW-Authenticate` challenge names the error (RFC 6750) and, when a stronger
+        sign-in would help, the `acr_values` to come back with (RFC 9470).
+      headers:
+        WWW-Authenticate:
+          schema:
+            type: string
+  schemas:
+    Me:
+      type: object
+      required: [kind, subject, scopes, assurance]
+      properties:
+        kind:
+          type: string
+          enum: [person, application]
+        subject:
+          type: string
+          description: The person's id, or the client's id for an application acting as itself.
+        scopes:
+          type: array
+          items:
+            type: string
+        assurance:
+          type: string
+          nullable: true
+          description: The `acr` of the sign-in, null when one factor was used.

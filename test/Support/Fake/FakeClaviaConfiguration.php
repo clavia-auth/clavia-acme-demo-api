@@ -1,0 +1,70 @@
+<?php
+
+/**
+ * This file is part of clavia-auth/clavia-acme-demo-api, the Acme Expenses demo API for Clavia.
+ *
+ * @license   BSD-3-Clause — see the LICENSE file distributed with this source code.
+ * @copyright Copyright (c) 2026 Phayne Limited. (https://phayne.io)
+ */
+
+declare(strict_types=1);
+
+namespace Acme\Expenses\Test\Support\Fake;
+
+use Acme\Expenses\Application\Port\ClaviaConfiguration;
+use Acme\Expenses\Application\Provisioning\ApiBlueprint;
+use Acme\Expenses\Application\Provisioning\ClientBlueprint;
+use Acme\Expenses\Application\Provisioning\Outcome;
+use Acme\Expenses\Application\Provisioning\Provisioned;
+use Acme\Expenses\Application\Provisioning\Resource;
+use Acme\Expenses\Application\Provisioning\RoleBlueprint;
+
+use function array_key_exists;
+use function count;
+use function sprintf;
+
+/**
+ * Clavia in memory: a thing exists once it has been made, so a second `ensure` is an update, and a client's secret
+ * is handed out once, when it is made or rotated.
+ */
+final class FakeClaviaConfiguration implements ClaviaConfiguration
+{
+    /** @var list<string> what was asked, in order, as "kind name" */
+    public array $calls = [];
+
+    /** @var array<string, string> the id of each thing made, by "kind name" */
+    private array $made = [];
+
+    /** @var array<string, string> the API id each role was given its permissions on */
+    public array $roleApis = [];
+
+    public function ensureApi(ApiBlueprint $api): Provisioned
+    {
+        return $this->ensure(Resource::Api, $api->name, null);
+    }
+
+    public function ensureRole(RoleBlueprint $role, string $apiId): Provisioned
+    {
+        $this->roleApis[$role->name] = $apiId;
+
+        return $this->ensure(Resource::Role, $role->name, null);
+    }
+
+    public function ensureClient(ClientBlueprint $client, bool $rotateSecret): Provisioned
+    {
+        return $this->ensure(Resource::Client, $client->name, $rotateSecret);
+    }
+
+    private function ensure(Resource $resource, string $name, ?bool $rotate): Provisioned
+    {
+        $key = $resource->value . ' ' . $name;
+        $this->calls[] = $key;
+        $isClient = $rotate !== null;
+        if (array_key_exists($key, $this->made)) {
+            return new Provisioned($resource, $name, $this->made[$key], Outcome::Updated, $rotate === true ? 'rotated-secret' : null);
+        }
+        $this->made[$key] = sprintf('%s_%d', $resource->value, count($this->made) + 1);
+
+        return new Provisioned($resource, $name, $this->made[$key], Outcome::Created, $isClient ? 'new-secret' : null);
+    }
+}
