@@ -75,7 +75,7 @@ final class AcmeBlueprint
                 new UserBlueprint('alice@acme.test', 'Alice', 'Martin', ['employee']),
                 new UserBlueprint('bob@acme.test', 'Bob', 'Durand', ['manager']),
                 new UserBlueprint('carol@acme.test', 'Carol', 'Bernard', ['finance']),
-                new UserBlueprint('mallaury@acme.test', 'Mallaury', 'Petit', ['admin']),
+                new UserBlueprint('charlie@acme.test', 'Charlie', 'Petit', ['admin']),
             ],
         );
     }

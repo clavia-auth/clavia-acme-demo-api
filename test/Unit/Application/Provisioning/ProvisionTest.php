@@ -45,7 +45,7 @@ final class ProvisionTest extends TestCase
             'user alice@acme.test',
             'user bob@acme.test',
             'user carol@acme.test',
-            'user mallaury@acme.test',
+            'user charlie@acme.test',
         ], $this->clavia->calls);
     }
 
@@ -59,7 +59,7 @@ final class ProvisionTest extends TestCase
                 'alice@acme.test' => ['role_2'],
                 'bob@acme.test' => ['role_3'],
                 'carol@acme.test' => ['role_4'],
-                'mallaury@acme.test' => ['role_5'],
+                'charlie@acme.test' => ['role_5'],
             ],
             $this->clavia->userRoles,
         );

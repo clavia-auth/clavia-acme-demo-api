@@ -49,7 +49,7 @@ given to a person with `PUT /api/v1/users/{id}/roles` (`update:roles`), and a ro
 | Alice Martin | `alice@acme.test` | `employee` |
 | Bob Durand | `bob@acme.test` | `manager` |
 | Carol Bernard | `carol@acme.test` | `finance` |
-| Mallaury Petit | `mallaury@acme.test` | `admin` |
+| Charlie Petit | `charlie@acme.test` | `admin` |
 
 Their addresses are verified, so they sign in at once. A role given by hand to one of them is taken away at the next run.
 

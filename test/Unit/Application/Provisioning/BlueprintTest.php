@@ -56,7 +56,7 @@ final class BlueprintTest extends TestCase
                 'alice@acme.test' => ['employee'],
                 'bob@acme.test' => ['manager'],
                 'carol@acme.test' => ['finance'],
-                'mallaury@acme.test' => ['admin'],
+                'charlie@acme.test' => ['admin'],
             ],
             array_combine(
                 array_map(static fn (UserBlueprint $user): string => $user->email, $users),
