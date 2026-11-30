@@ -13,6 +13,7 @@ namespace Acme\Expenses\Adapter\Primary\Http\Handler;
 
 use Acme\Expenses\Adapter\Primary\Http\Shared\Responder;
 use Fig\Http\Message\StatusCodeInterface;
+use Override;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
@@ -24,6 +25,7 @@ final readonly class NotFoundHandler implements RequestHandlerInterface
     {
     }
 
+    #[Override]
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
         return $this->responder->problem(StatusCodeInterface::STATUS_NOT_FOUND, 'Not Found');

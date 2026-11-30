@@ -20,6 +20,7 @@ use Acme\Expenses\Application\Provisioning\Provisioned;
 use Acme\Expenses\Application\Provisioning\Resource;
 use Acme\Expenses\Application\Provisioning\RoleBlueprint;
 use Clavia\Sdk\Management\ManagementClient;
+use Override;
 use UnexpectedValueException;
 
 use function is_array;
@@ -39,18 +40,13 @@ final readonly class ManagementClaviaConfiguration implements ClaviaConfiguratio
     {
     }
 
+    #[Override]
     public function ensureApi(ApiBlueprint $api): Provisioned
     {
         $permissions = [];
         foreach ($api->permissions as $permission) {
             $permissions[] = ['value' => $permission->value, 'description' => $permission->description];
         }
-        $state = [
-            'name' => $api->name,
-            'permissions' => $permissions,
-            'enforce_policies' => $api->enforceRoles,
-            'access_token_format' => $api->accessTokenFormat,
-        ];
 
         $servers = $this->management->resourceServers();
         $existing = $this->find(
@@ -59,16 +55,28 @@ final readonly class ManagementClaviaConfiguration implements ClaviaConfiguratio
             $api->identifier,
         );
         if ($existing === null) {
-            $created = $servers->create(['identifier' => $api->identifier] + $state);
+            $created = $servers->create([
+                'identifier' => $api->identifier,
+                'name' => $api->name,
+                'permissions' => $permissions,
+                'enforce_policies' => $api->enforceRoles,
+                'access_token_format' => $api->accessTokenFormat,
+            ]);
 
             return new Provisioned(Resource::Api, $api->name, self::string($created, 'id'), Outcome::Created);
         }
         $id = self::string($existing, 'id');
-        $servers->update($id, $state);
+        $servers->update($id, [
+            'name' => $api->name,
+            'permissions' => $permissions,
+            'enforce_policies' => $api->enforceRoles,
+            'access_token_format' => $api->accessTokenFormat,
+        ]);
 
         return new Provisioned(Resource::Api, $api->name, $id, Outcome::Updated);
     }
 
+    #[Override]
     public function ensureRole(RoleBlueprint $role, string $apiId): Provisioned
     {
         $permissions = [];
@@ -93,6 +101,7 @@ final readonly class ManagementClaviaConfiguration implements ClaviaConfiguratio
         return new Provisioned(Resource::Role, $role->name, $id, Outcome::Updated);
     }
 
+    #[Override]
     public function ensureClient(ClientBlueprint $client, bool $rotateSecret): Provisioned
     {
         $state = match ($client->kind) {
@@ -138,6 +147,7 @@ final readonly class ManagementClaviaConfiguration implements ClaviaConfiguratio
     }
 
     /**
+     * @psalm-suppress MixedAssignment the answer is decoded JSON: each item is checked with is_array() just below
      * @param array<array-key, mixed> $page a list answer, `{items, total, page, per_page}`
      * @return array<array-key, mixed>|null the item whose `$key` is exactly `$value`
      */
@@ -156,7 +166,10 @@ final readonly class ManagementClaviaConfiguration implements ClaviaConfiguratio
         return null;
     }
 
-    /** @param array<array-key, mixed> $data */
+    /**
+     * @psalm-suppress MixedAssignment the answer is decoded JSON: the value is checked with is_string() just below
+     * @param array<array-key, mixed> $data
+     */
     private static function string(array $data, string $key): string
     {
         $value = $data[$key] ?? null;

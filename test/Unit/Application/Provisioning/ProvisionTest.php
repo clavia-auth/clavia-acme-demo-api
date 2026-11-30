@@ -15,6 +15,7 @@ use Acme\Expenses\Application\Provisioning\AcmeBlueprint;
 use Acme\Expenses\Application\Provisioning\Outcome;
 use Acme\Expenses\Application\Provisioning\Provision;
 use Acme\Expenses\Test\Support\Fake\FakeClaviaConfiguration;
+use Override;
 use PHPUnit\Framework\TestCase;
 
 final class ProvisionTest extends TestCase
@@ -22,6 +23,7 @@ final class ProvisionTest extends TestCase
     private FakeClaviaConfiguration $clavia;
     private Provision $provision;
 
+    #[Override]
     protected function setUp(): void
     {
         $this->clavia = new FakeClaviaConfiguration();

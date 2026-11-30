@@ -14,7 +14,10 @@ namespace Acme\Expenses\Application\Provisioning;
 /** A resource server (an API) as the demo wants it at Clavia. */
 final readonly class ApiBlueprint
 {
-    /** @param list<PermissionBlueprint> $permissions */
+    /**
+     * @param list<PermissionBlueprint> $permissions
+     * @param 'jwt'|'opaque' $accessTokenFormat
+     */
     public function __construct(
         public string $identifier,
         public string $name,

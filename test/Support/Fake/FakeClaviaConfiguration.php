@@ -18,6 +18,7 @@ use Acme\Expenses\Application\Provisioning\Outcome;
 use Acme\Expenses\Application\Provisioning\Provisioned;
 use Acme\Expenses\Application\Provisioning\Resource;
 use Acme\Expenses\Application\Provisioning\RoleBlueprint;
+use Override;
 
 use function array_key_exists;
 use function count;
@@ -38,11 +39,13 @@ final class FakeClaviaConfiguration implements ClaviaConfiguration
     /** @var array<string, string> the API id each role was given its permissions on */
     public array $roleApis = [];
 
+    #[Override]
     public function ensureApi(ApiBlueprint $api): Provisioned
     {
         return $this->ensure(Resource::Api, $api->name, null);
     }
 
+    #[Override]
     public function ensureRole(RoleBlueprint $role, string $apiId): Provisioned
     {
         $this->roleApis[$role->name] = $apiId;
@@ -50,6 +53,7 @@ final class FakeClaviaConfiguration implements ClaviaConfiguration
         return $this->ensure(Resource::Role, $role->name, null);
     }
 
+    #[Override]
     public function ensureClient(ClientBlueprint $client, bool $rotateSecret): Provisioned
     {
         return $this->ensure(Resource::Client, $client->name, $rotateSecret);

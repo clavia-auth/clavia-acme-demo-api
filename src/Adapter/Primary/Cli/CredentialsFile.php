@@ -74,8 +74,8 @@ final class CredentialsFile
             if (trim($line) === '' || !str_contains($line, '=')) {
                 continue;
             }
-            [$key, $value] = explode('=', $line, 2);
-            $existing[$key] = $value;
+            $parts = explode('=', $line, 2);
+            $existing[$parts[0]] = $parts[1] ?? '';
         }
 
         return $existing;

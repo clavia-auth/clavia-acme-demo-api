@@ -13,6 +13,7 @@ namespace Acme\Expenses\Adapter\Primary\Http\Middleware;
 
 use Acme\Expenses\Adapter\Primary\Http\Shared\Responder;
 use Fig\Http\Message\StatusCodeInterface;
+use Override;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
@@ -33,6 +34,7 @@ final readonly class ProblemErrors implements MiddlewareInterface
     {
     }
 
+    #[Override]
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
         try {

@@ -43,10 +43,12 @@ final class SettingsTest extends TestCase
         $environment = self::environment();
         unset($environment['CLAVIA_ISSUER']);
 
-        $this->expectException(InvalidSettings::class);
-        $this->expectExceptionMessage('CLAVIA_ISSUER is not set');
-
-        Settings::fromEnvironment($environment);
+        try {
+            Settings::fromEnvironment($environment);
+            self::fail('A missing variable must be refused.');
+        } catch (InvalidSettings $refused) {
+            self::assertStringContainsString('CLAVIA_ISSUER is not set', $refused->getMessage());
+        }
     }
 
     public function testPlainHttpIsRefusedInProductionAndAllowedInDevelopment(): void

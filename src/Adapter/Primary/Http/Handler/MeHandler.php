@@ -16,6 +16,7 @@ use Acme\Expenses\Adapter\Primary\Http\Shared\Responder;
 use Acme\Expenses\Application\Identity\ReadMe;
 use Clavia\Sdk\Api\AccessToken;
 use LogicException;
+use Override;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
@@ -27,6 +28,7 @@ final readonly class MeHandler implements RequestHandlerInterface
     {
     }
 
+    #[Override]
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
         $token = $request->getAttribute(AccessToken::class);

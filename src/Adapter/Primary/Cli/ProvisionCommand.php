@@ -16,6 +16,7 @@ use Acme\Expenses\Application\Provisioning\ClientKind;
 use Acme\Expenses\Application\Provisioning\Provision;
 use Acme\Expenses\Application\Provisioning\Resource;
 use Acme\Expenses\Configuration\ProvisioningSettings;
+use Override;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -37,6 +38,7 @@ final class ProvisionCommand extends Command
         parent::__construct();
     }
 
+    #[Override]
     protected function configure(): void
     {
         $this->addOption(
@@ -47,6 +49,7 @@ final class ProvisionCommand extends Command
         );
     }
 
+    #[Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $blueprint = AcmeBlueprint::forHosts($this->settings->apiAudience, $this->settings->appUrl);

@@ -51,7 +51,8 @@ final class LicenseHeaderTest extends TestCase
     private function phpFiles(string $directory): array
     {
         $found = [];
-        foreach (scandir($directory) ?: [] as $entry) {
+        $entries = scandir($directory);
+        foreach ($entries === false ? [] : $entries as $entry) {
             if ($entry === '.' || $entry === '..') {
                 continue;
             }
