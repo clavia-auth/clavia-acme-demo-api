@@ -133,13 +133,30 @@ Two things are worth knowing about running this:
 On a Clavia that names no OpenFGA, switching it on answers `409`; the run records that, writes
 `ACME_AUTHORIZATION=scopes`, and the API decides from the scopes alone.
 
+### Where the XACML layers are
+
+OpenFGA does not map one-to-one onto PAP, PIP, PDP and PEP. Two differences matter. OpenFGA never fetches
+information itself: it knows only the relationships written beforehand and the context sent with each check. And
+part of the policy lives in the data: `manager from owner_team` grants nothing until the relationships linking a
+report to a team, and that team to its manager, are written. Writing a relationship can grant access.
+
+| Layer | In OpenFGA | In this API |
+|---|---|---|
+| **PAP** (administration) | The authorization model: types, relations, conditions. Each version is immutable and has its own id. | `resources/authorization/acme.fga`, sent as `acme.json` by `acme:provision` (`AuthorizationBlueprint`). Clavia writes a new version only when the text differs. |
+| **PIP** (information) | The relationships in the store, plus the context and contextual relationships sent with a check. | The three writers in the table above. At check time, the report's `amount` (`RelationshipReportAccess::toDecide`); the `large_amount` threshold is stored on the approver's relationship. |
+| **PDP** (decision) | Check, BatchCheck, ListObjects, ListUsers. | The `Decisions` port: `allows()` is a Check, `resources()` is a ListObjects, both relayed by Clavia. |
+| **PEP** (enforcement) | Not part of OpenFGA. | The route's scope guard, then `RelationshipReportAccess` per report. No answer is `NoDecision`, which the API refuses with `503` rather than deciding itself; `listFor` reads every id back from the API's own records rather than trusting the list. |
+
+Clavia stands between the API and OpenFGA and carries part of the PAP and PIP work: it installs the model, keeps
+role membership, and adds its own facts to a check's context. The API never talks to OpenFGA directly.
+
 ## 6. What the application asks for
 
 `CLAVIA_SCOPES` in the app asks for `openid profile email offline_access` plus the four permissions (Clavia accepts `offline_access` since clavia-auth/clavia#292, on `main` and in the next release; the refresh token itself comes from the client's `refresh_token` grant), with
 `CLAVIA_AUDIENCE=https://api.acme.test`. Clavia narrows the token to the API's permissions, then to what the person's
 roles give: asking for more than you hold is not an error, you get less.
 
-## 6. Order and verification
+## 7. Order and verification
 
 1. API → 2. roles → 3. clients (the secrets come last). Then, with a person who has a role:
    `GET https://api.acme.test/v1/me` with their token returns `kind: person` and exactly their role's scopes.
