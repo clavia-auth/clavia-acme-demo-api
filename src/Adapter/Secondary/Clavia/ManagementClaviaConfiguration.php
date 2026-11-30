@@ -26,6 +26,7 @@ use Clavia\Sdk\Management\ManagementClient;
 use Clavia\Sdk\Management\ManagementError;
 use Fig\Http\Message\StatusCodeInterface;
 use Override;
+use stdClass;
 use UnexpectedValueException;
 
 use function is_array;
@@ -185,8 +186,10 @@ final readonly class ManagementClaviaConfiguration implements ClaviaConfiguratio
             $outcome = Outcome::Updated;
         }
         // The team, in the application metadata only operators write, from where the API's `team` claim is worked
-        // out. It is replaced whole, and needs update:users_app_metadata beside update:users.
-        $users->update($id, ['app_metadata' => $user->team === null ? [] : ['team' => $user->team]]);
+        // out. It is replaced whole, and needs update:users_app_metadata beside update:users. An empty one is
+        // sent as an object, since PHP's empty array is a JSON array and the contract asks for `{}`.
+        $metadata = $user->team === null ? new stdClass() : ['team' => $user->team];
+        $users->update($id, ['app_metadata' => $metadata]);
         // update:roles, not update:users: handing out roles is the authority this run is about.
         $users->setRoles($id, ['role_ids' => $roleIds]);
 

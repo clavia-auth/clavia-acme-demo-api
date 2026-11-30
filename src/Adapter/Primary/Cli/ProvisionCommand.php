@@ -20,6 +20,7 @@ use Acme\Expenses\Application\Provisioning\Provision;
 use Acme\Expenses\Application\Provisioning\Resource;
 use Acme\Expenses\Configuration\Authorization;
 use Acme\Expenses\Configuration\ProvisioningSettings;
+use Clavia\Sdk\Management\ManagementError;
 use Override;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -79,7 +80,19 @@ final class ProvisionCommand extends Command
             $this->settings->appUrl,
             AuthorizationBlueprint::fromFile($this->settings->authorizationModel),
         );
-        $report = ($this->provision)($blueprint, (bool) $input->getOption('rotate-secrets'));
+        try {
+            $report = ($this->provision)($blueprint, (bool) $input->getOption('rotate-secrets'));
+        } catch (ManagementError $refusal) {
+            // Clavia says what it refused and where (RFC 9457, never the value sent). Printing it here is the
+            // difference between "the Management API answered 400" and knowing which field to fix.
+            $output->writeln(sprintf('<error>Clavia refused the run (%d).</error>', $refusal->status ?? 0));
+            $output->writeln('  ' . $refusal->title . ($refusal->detail === null ? '' : ': ' . $refusal->detail));
+            foreach ($refusal->errors as $error) {
+                $output->writeln(sprintf('  %s %s', $error->pointer ?? $error->parameter ?? '-', $error->detail));
+            }
+
+            return Command::FAILURE;
+        }
 
         $kinds = [];
         foreach ($blueprint->clients as $client) {
