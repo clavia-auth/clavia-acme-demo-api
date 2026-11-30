@@ -95,6 +95,7 @@ final class FakeIssuer implements ClientInterface
     private function introspect(string $form): array
     {
         parse_str($form, $fields);
+        /** @var mixed $token */
         $token = $fields['token'] ?? null;
 
         return is_string($token) && isset($this->tokens[$token]) ? $this->tokens[$token] : ['active' => false];
