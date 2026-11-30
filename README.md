@@ -16,7 +16,7 @@ defines this API, its roles and both clients at Clavia. Expense reports, OpenFGA
 
 ## Run it locally (https)
 
-1. A running Clavia (`make up install migrate seed` in its checkout: it creates the `clavia-edge` network this stack
+1. A running Clavia (`make up install key migrate seed` in its checkout: it creates the `clavia-edge` network this stack
    joins). `make seed` prints the administrator machine client (the line "… machine client `<id>`, granted every
    management scope"; its secret is `dev-m2m-secret-for-local-development-only`): put them in `.env`
    (`cp .env.example .env`, `CLAVIA_MANAGEMENT_CLIENT_ID`, `CLAVIA_MANAGEMENT_CLIENT_SECRET`). Not the

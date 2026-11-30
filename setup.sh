@@ -52,7 +52,7 @@ fi
 cat <<MSG
 
 Done. For commands you run on the host (the containers already use certs/rootCA.pem), and for the Next.js app:
-  export CLAVIA_CA_BUNDLE="\$PWD/certs/rootCA.pem"      # and NODE_EXTRA_CA_CERTS to the same file
+  export CLAVIA_CA_BUNDLE="\$PWD/certs/rootCA.pem"      # only for host commands; compose does not read it
 
 Clavia must be up first (\`make up\` in its checkout: it creates the clavia-edge network this stack joins).
 Then: make up install provision, and see README.md.
