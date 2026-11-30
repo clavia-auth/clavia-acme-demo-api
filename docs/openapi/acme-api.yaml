@@ -77,7 +77,8 @@ components:
       type: apiKey
       in: header
       name: Authorization
-      description: A DPoP-bound access token (`Authorization: DPoP`) with its proof in the `DPoP` header (RFC 9449).
+      description: >-
+        A DPoP-bound access token (`Authorization: DPoP`) with its proof in the `DPoP` header (RFC 9449).
   responses:
     Unauthorized:
       description: |
