@@ -30,8 +30,8 @@ final readonly class ProvisioningSettings
         public string $appUrl,
         public bool $isDevelopment,
         public ?string $caBundle,
-        /** Where the secrets of the clients just made are written, never printed. */
-        public string $credentialsFile,
+        /** The directory the secrets of the clients just made are written to, never printed. */
+        public string $credentialsDirectory,
     ) {
     }
 
@@ -57,7 +57,7 @@ final readonly class ProvisioningSettings
             appUrl: Settings::url('ACME_APP_URL', $require('ACME_APP_URL'), $development),
             isDevelopment: $development,
             caBundle: $read('CLAVIA_CA_BUNDLE'),
-            credentialsFile: $read('ACME_CREDENTIALS_FILE') ?? 'var/credentials.env',
+            credentialsDirectory: $read('ACME_CREDENTIALS_DIR') ?? 'var',
         );
     }
 }

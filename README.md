@@ -23,15 +23,15 @@ defines this API, its roles and both clients at Clavia. Expense reports, OpenFGA
    `CLAVIA_CLIENT_ID` of the dashboard's `.env.local` block, which is another client and gets `unauthorized_client`.
 2. `make setup`: mkcert certificates, the `/etc/hosts` line (`127.0.0.2 app.acme.test api.acme.test`) and, on macOS, the
    loopback alias, with sudo. Clavia binds `127.0.0.1:443`, the demo `127.0.0.2:443`.
-3. `make up install provision`: containers, dependencies, then Clavia configured for the demo; client ids and secrets
-   land in `var/credentials.env`.
-   It also makes four people to sign in as (password `acme-demo-password`): `alice@acme.test` (employee),
-   `bob@acme.test` (manager), `carol@acme.test` (finance), `charlie@acme.test` (admin).
-4. Put the API's id and secret in `.env` (`CLAVIA_API_CLIENT_ID`, `CLAVIA_API_CLIENT_SECRET`), run `make up` again, and
-   fill the app's `.env.local` from the same file.
-5. Grant the API's client its stake in the API, from the Clavia checkout (a grant is written from the shell only):
-   `docker compose exec php bin/clavia clients:grant <CLAVIA_API_CLIENT_ID> --audience https://api.acme.test`.
-   Without it Clavia answers every introspection `active: false` and the API refuses each token with a 401.
+3. `make up install provision`: containers, dependencies, then Clavia configured for the demo — the API, its roles,
+   its two clients, its people, and the API client's grant on the API. Nothing is copied by hand: the API's own
+   credentials land in `var/api.env`, which this stack reads, and the application's in `var/app.env`.
+   The people to sign in as, password `acme-demo-password`: `alice@acme.test` (employee), `bob@acme.test` (manager),
+   `carol@acme.test` (finance), `charlie@acme.test` (admin).
+4. Fill the application's `.env.local` from `var/app.env` (the Next.js repository's README).
+
+Everything of step 3 runs again unchanged, so `make provision` is also how the demo is repaired after a
+`make reset` in Clavia.
 
 `make check` runs the checks in the container; the other targets are in the Makefile.
 

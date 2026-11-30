@@ -67,21 +67,28 @@ A confidential client, because the Next.js server holds its secret: a backend fo
 | `backchannel_logout_uri` | `https://app.acme.test/auth/backchannel-logout` | Clavia posts a logout token here when a session ends elsewhere (an operator, a deactivation). `backchannel_logout_session_required` is on, so the `sid` is part of it. |
 | `is_first_party` | `true` | Ours. Only a first-party client may ever be skipped at the consent screen; a third-party one never reaches a system API. |
 
-The secret is shown **once**, in the answer to the creation. `acme:provision` writes it to `var/credentials.env`
-(mode 600) and never prints it; `--rotate-secrets` makes a new one. Management API: `POST /api/v1/clients`
+The secret is shown **once**, in the answer to the creation. `acme:provision` writes it to `var/app.env` (mode 600,
+one file per client so neither holds the other's secret) and never prints it; `--rotate-secrets` makes a new one. Management API: `POST /api/v1/clients`
 (`create:clients`), `POST /api/v1/clients/{id}/rotate-secret` (`update:clients`).
 
 ## 4. The machine client: Acme Expenses API
 
 The API's own identity, a confidential client with the `client_credentials` grant. It introspects the opaque tokens it
 receives (RFC 7662: a client authenticating with a secret, asking about a token for an API it has a stake in), and in
-the authorization slice speaks for the API at the Authorization API (`/access/v1`). Its id and secret are the API's
-`CLAVIA_API_CLIENT_ID` and `CLAVIA_API_CLIENT_SECRET`.
+the authorization slice speaks for the API at the Authorization API (`/access/v1`). Its id and secret go to
+`var/api.env` as `CLAVIA_API_CLIENT_ID` and `CLAVIA_API_CLIENT_SECRET`, which `compose.yaml` reads, so the API's
+container has them the moment it is restarted.
 
 A client's **grants** on an API are written from the shell only, never by an endpoint (otherwise a caller could widen
-its own access): `bin/clavia clients:grant <client id> --audience https://api.acme.test` on the Clavia host. **The
-API's client needs one**: introspection only answers about a token for an API the caller holds a grant on, so without it
-every token is `active: false` and the API refuses it (401). `acme:provision` cannot make it, for that reason.
+its own access), so this is the one piece of the demo's configuration that cannot go through the Management API.
+**The API's client needs one**: Clavia answers an introspection call only about a token the caller has a stake in —
+one it was issued, or one for an API it holds a grant on. The API's client was issued none of the tokens it receives,
+so without a grant every answer is `active: false` and the API refuses each token with a 401.
+
+`bin/grant-introspection` (part of `make provision`, and `make grant` on its own) runs
+`bin/clavia clients:grant <the API's client> --audience https://api.acme.test` inside Clavia's own container, which it
+finds on the `clavia-edge` network; `CLAVIA_CONTAINER` names it when that guess is wrong. Run it again after a
+`make reset` in Clavia, which forgets the grant with everything else.
 
 ## 5. What the application asks for
 

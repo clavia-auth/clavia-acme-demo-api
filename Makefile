@@ -1,7 +1,7 @@
 # The demo API's Docker steps. Clavia must be up first: it creates the clavia-edge network (see README.md).
 PHP = docker compose exec acme-php
 
-.PHONY: setup up down install provision shell logs check test lint analyse arch reset
+.PHONY: setup up down install provision grant shell logs check test lint analyse arch reset
 
 # Certificates, /etc/hosts and, on macOS, the loopback alias (asks for sudo).
 setup:
@@ -9,6 +9,7 @@ setup:
 
 # Caddy, PHP-FPM and Redis.
 up:
+	@mkdir -p var && touch var/api.env
 	docker compose up -d --build
 
 down:
@@ -17,9 +18,17 @@ down:
 install:
 	$(PHP) composer install
 
-# Make Clavia match the demo (the API, its roles, its clients); secrets land in var/credentials.env.
+# Make Clavia match the demo: the API, its roles, its clients and its people. The clients' secrets land in
+# var/api.env (read by this stack) and var/app.env (for the Next.js application), and the API's client is given its
+# stake in the API. Then the API's container is restarted, since it reads var/api.env when it starts.
 provision:
 	$(PHP) bin/acme acme:provision
+	./bin/grant-introspection
+	docker compose up -d --force-recreate acme-php
+
+# The grant alone, when the API answers 401 after a Clavia reset.
+grant:
+	./bin/grant-introspection
 
 shell:
 	$(PHP) sh

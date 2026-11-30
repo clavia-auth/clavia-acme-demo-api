@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+#
+# Give the API's own client its stake in the API at Clavia.
+#
+# Clavia answers an introspection call only about a token the caller has a stake in: one it was issued, or one for an
+# API it holds a grant on. The API's client was issued none of the tokens it receives, so without a grant every
+# answer is `active: false` and the API refuses each token with a 401.
+#
+# A grant is written from the shell only, never by an endpoint: an endpoint writing grants would let a caller widen
+# its own access. So this is the one step of the demo's configuration that cannot go through the Management API, and
+# it reaches into Clavia's own container to run `bin/clavia clients:grant`.
+#
+# Reads the client id from var/api.env (written by `bin/acme acme:provision`). Running it again replaces the grant
+# with the same one.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+directory="${ACME_CREDENTIALS_DIR:-var}"
+file="${directory}/api.env"
+[[ -f .env ]] && set -a && . ./.env && set +a
+audience="${CLAVIA_API_AUDIENCE:-https://api.acme.test}"
+
+if [[ ! -f "${file}" ]]; then
+  echo "No ${file}: run \`make provision\` first." >&2
+  exit 1
+fi
+client_id="$(grep -E '^CLAVIA_API_CLIENT_ID=' "${file}" | tail -n1 | cut -d= -f2-)"
+if [[ -z "${client_id}" ]]; then
+  echo "No CLAVIA_API_CLIENT_ID in ${file}: run \`make provision\` first." >&2
+  exit 1
+fi
+
+# Clavia's PHP container, the only place `bin/clavia` exists: its docker-compose.yml names it `clavia-php`, and
+# failing that it is the `php` service on clavia-edge (the demo's own services are named acme-*).
+# CLAVIA_CONTAINER names it when neither finds it.
+container="${CLAVIA_CONTAINER:-}"
+if [[ -z "${container}" ]] && docker inspect clavia-php >/dev/null 2>&1; then
+  container=clavia-php
+fi
+if [[ -z "${container}" ]]; then
+  container="$(docker ps --format '{{.Names}}' \
+    --filter 'label=com.docker.compose.service=php' \
+    --filter 'network=clavia-edge' | head -n1)"
+fi
+if [[ -z "${container}" ]]; then
+  echo "Clavia's container was not found. Start Clavia (\`make up\` in its checkout), or name it:" >&2
+  echo "  CLAVIA_CONTAINER=<name> $0" >&2
+  exit 1
+fi
+
+echo "Granting ${client_id} its stake in ${audience}, in ${container}."
+docker exec "${container}" bin/clavia clients:grant "${client_id}" --audience "${audience}"

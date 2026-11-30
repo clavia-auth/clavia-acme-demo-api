@@ -33,6 +33,12 @@ use function sprintf;
 #[AsCommand(name: 'acme:provision', description: 'Configure Clavia for the demo: the API, its roles and its clients')]
 final class ProvisionCommand extends Command
 {
+    /** The API's own client, read by its container (compose) and by nothing else. */
+    public const string API_CREDENTIALS = 'api.env';
+
+    /** The web application's client, for the Next.js application's own .env.local. */
+    public const string APP_CREDENTIALS = 'app.env';
+
     public function __construct(private readonly Provision $provision, private readonly ProvisioningSettings $settings)
     {
         parent::__construct();
@@ -60,6 +66,7 @@ final class ProvisionCommand extends Command
             $kinds[$client->name] = $client->kind;
         }
 
+        /** @var array<string, array<string, string>> the credentials to write, by file */
         $credentials = [];
         foreach ($report->items as $item) {
             $output->writeln(sprintf(
@@ -72,18 +79,18 @@ final class ProvisionCommand extends Command
             if ($item->resource !== Resource::Client || $item->secret === null) {
                 continue;
             }
-            $prefix = ($kinds[$item->name] ?? null) === ClientKind::Machine ? 'CLAVIA_API_CLIENT' : 'CLAVIA_CLIENT';
-            $credentials[$prefix . '_ID'] = $item->id;
-            $credentials[$prefix . '_SECRET'] = $item->secret;
+            // One file per client: the API's container reads its own and never sees the application's secret.
+            $machine = ($kinds[$item->name] ?? null) === ClientKind::Machine;
+            $file = $machine ? self::API_CREDENTIALS : self::APP_CREDENTIALS;
+            $prefix = $machine ? 'CLAVIA_API_CLIENT' : 'CLAVIA_CLIENT';
+            $credentials[$file][$prefix . '_ID'] = $item->id;
+            $credentials[$file][$prefix . '_SECRET'] = $item->secret;
         }
 
-        if ($credentials !== []) {
-            CredentialsFile::write($this->settings->credentialsFile, $credentials);
-            $output->writeln(sprintf(
-                "\n%d credentials written to %s (never printed).",
-                count($credentials),
-                $this->settings->credentialsFile,
-            ));
+        foreach ($credentials as $file => $values) {
+            $path = $this->settings->credentialsDirectory . '/' . $file;
+            CredentialsFile::write($path, $values);
+            $output->writeln(sprintf("\n%d credentials written to %s (never printed).", count($values), $path));
         }
 
         return Command::SUCCESS;
