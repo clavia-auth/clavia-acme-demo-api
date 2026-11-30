@@ -23,14 +23,19 @@ install:
 # stake in the API. Then the API's container is restarted, since it reads var/api.env when it starts.
 # ROTATE=1 gives the clients that already exist a new secret: the way to fill var/api.env and var/app.env for
 # clients made before those files existed, since a secret is handed out once.
+#
+# Twice on purpose: the first pass makes the API's own client, the grants let it speak for the API, and the second
+# pass — now that the container has those credentials — writes the relationships that need them.
 provision:
 	$(PHP) bin/acme acme:provision $(if $(ROTATE),--rotate-secrets)
-	./bin/grant-introspection
+	./bin/grant-client
+	docker compose up -d --force-recreate acme-php
+	$(PHP) bin/acme acme:provision
 	docker compose up -d --force-recreate acme-php
 
-# The grant alone, when the API answers 401 after a Clavia reset.
+# The grants alone, when the API answers 401 after a Clavia reset.
 grant:
-	./bin/grant-introspection
+	./bin/grant-client
 
 shell:
 	$(PHP) sh

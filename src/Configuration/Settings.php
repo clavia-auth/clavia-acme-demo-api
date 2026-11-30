@@ -40,6 +40,13 @@ final readonly class Settings
         /** The API's own client, to introspect opaque tokens (Clavia's default); null checks JWTs only. */
         public ?string $apiClientId,
         public ?string $apiClientSecret,
+        /**
+         * The Authorization API at Clavia (`https://management.{domain}/access`): its URL is its audience. Null
+         * where nothing asks it anything, which is every deployment deciding from the scopes alone.
+         */
+        public ?string $accessUrl,
+        /** `scopes` (the token alone decides) or `relationships` (Clavia and OpenFGA decide). */
+        public Authorization $authorization,
         public string $redisHost,
         public int $redisPort,
         /** A PEM file of the certificate authority to trust for Clavia's names (mkcert's root in development). */
@@ -67,6 +74,10 @@ final readonly class Settings
             isDevelopment: $development,
             apiClientId: $clientId,
             apiClientSecret: $clientSecret,
+            accessUrl: ($access = $read('CLAVIA_ACCESS_URL')) === null
+                ? null
+                : self::url('CLAVIA_ACCESS_URL', $access, $development),
+            authorization: Authorization::of($read('ACME_AUTHORIZATION')),
             redisHost: $read('REDIS_HOST') ?? 'redis',
             redisPort: self::port('REDIS_PORT', $read('REDIS_PORT') ?? '6379'),
             caBundle: $read('CLAVIA_CA_BUNDLE'),

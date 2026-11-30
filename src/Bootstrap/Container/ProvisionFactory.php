@@ -11,14 +11,28 @@ declare(strict_types=1);
 
 namespace Acme\Expenses\Bootstrap\Container;
 
+use Acme\Expenses\Adapter\Secondary\Authorization\AccessApi;
 use Acme\Expenses\Application\Port\ClaviaConfiguration;
 use Acme\Expenses\Application\Provisioning\Provision;
+use Acme\Expenses\Configuration\Settings;
 use Psr\Container\ContainerInterface;
 
+/**
+ * Provisioning, with the Authorization API when the API's own client is already configured.
+ *
+ * On the very first run it is not: the clients are made by that run, and the next one writes the relationships
+ * with them. `make provision` therefore provisions, grants, restarts and provisions again.
+ */
 final class ProvisionFactory
 {
     public function __invoke(ContainerInterface $container): Provision
     {
-        return new Provision(Services::get($container, ClaviaConfiguration::class));
+        $settings = Services::get($container, Settings::class);
+        $speaks = $settings->apiClientId !== null && $settings->apiClientSecret !== null;
+
+        return new Provision(
+            Services::get($container, ClaviaConfiguration::class),
+            $speaks ? Services::get($container, AccessApi::class) : null,
+        );
     }
 }

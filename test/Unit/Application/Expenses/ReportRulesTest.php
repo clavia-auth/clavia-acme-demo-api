@@ -18,7 +18,7 @@ use Acme\Expenses\Application\Expenses\NotAllowed;
 use Acme\Expenses\Application\Expenses\ReadReport;
 use Acme\Expenses\Application\Expenses\ReportNotFound;
 use Acme\Expenses\Application\Expenses\SubmitReport;
-use Acme\Expenses\Application\Expenses\Visibility;
+use Acme\Expenses\Application\Expenses\ScopeReportAccess;
 use Acme\Expenses\Domain\Expenses\ExpenseReport;
 use Acme\Expenses\Domain\Expenses\ReportStatus;
 use Acme\Expenses\Domain\Identity\Caller;
@@ -31,8 +31,9 @@ use PHPUnit\Framework\TestCase;
 use function array_map;
 
 /**
- * Who may do what with a report, in this slice: the scopes the token carries, and the one rule that nobody decides
- * their own. The fine-grained slice replaces these answers with OpenFGA's, and these tests say what it must keep.
+ * Who may do what with a report when the scopes alone decide ({@see ScopeReportAccess}): your own, the queue
+ * for whoever may approve, and never your own to decide. The relationships answer the same questions from the
+ * model instead, and these tests say what both must keep.
  */
 final class ReportRulesTest extends TestCase
 {
@@ -41,7 +42,7 @@ final class ReportRulesTest extends TestCase
 
     private InMemoryExpenseReports $reports;
     private FrozenClock $clock;
-    private Visibility $visible;
+    private ScopeReportAccess $access;
     /** One source for the whole test: a fresh one would hand out the same identifier twice. */
     private SeededRandom $random;
 
@@ -51,7 +52,7 @@ final class ReportRulesTest extends TestCase
         $this->reports = new InMemoryExpenseReports();
         $this->clock = new FrozenClock();
         $this->random = new SeededRandom();
-        $this->visible = new Visibility($this->reports, $this->clock);
+        $this->access = new ScopeReportAccess($this->reports);
     }
 
     public function testAnApplicationActingAsItselfFilesNoReport(): void
@@ -66,7 +67,7 @@ final class ReportRulesTest extends TestCase
         $this->fileFor(self::ALICE, 'Taxi');
         $this->fileFor(self::BOB, 'Hotel');
 
-        $hers = (new ListReports($this->visible))($this->person(self::ALICE, ['read:expenses']));
+        $hers = (new ListReports($this->access))($this->person(self::ALICE, ['read:expenses']));
 
         self::assertSame(['Taxi'], array_map(static fn (ExpenseReport $r): string => $r->title, $hers));
     }
@@ -76,7 +77,7 @@ final class ReportRulesTest extends TestCase
         $this->fileFor(self::ALICE, 'Taxi');
         $this->fileFor(self::BOB, 'Hotel');
 
-        $all = (new ListReports($this->visible))(
+        $all = (new ListReports($this->access))(
             $this->person(self::BOB, ['read:expenses', 'approve:expenses']),
         );
 
@@ -89,13 +90,13 @@ final class ReportRulesTest extends TestCase
 
         $this->expectException(ReportNotFound::class);
 
-        (new ReadReport($this->visible))($this->person(self::BOB, ['read:expenses']), $hers->id);
+        (new ReadReport($this->access))($this->person(self::BOB, ['read:expenses']), $hers->id);
     }
 
     public function testOnlyTheEmployeeSubmitsTheirOwn(): void
     {
         $hers = $this->fileFor(self::ALICE, 'Taxi');
-        $submit = new SubmitReport($this->reports, $this->visible);
+        $submit = new SubmitReport($this->reports, $this->access, $this->clock);
 
         $submitted = $submit($this->person(self::ALICE, ['write:expenses']), $hers->id);
         self::assertSame(ReportStatus::Submitted, $submitted->status);
@@ -111,12 +112,12 @@ final class ReportRulesTest extends TestCase
     public function testNobodyDecidesTheirOwn(): void
     {
         $theirs = $this->fileFor(self::BOB, 'Hotel');
-        $submit = new SubmitReport($this->reports, $this->visible);
+        $submit = new SubmitReport($this->reports, $this->access, $this->clock);
         $submit($this->person(self::BOB, ['write:expenses']), $theirs->id);
 
         $this->expectException(NotAllowed::class);
 
-        (new DecideReport($this->reports, $this->visible))(
+        (new DecideReport($this->reports, $this->access, $this->clock))(
             $this->person(self::BOB, ['approve:expenses']),
             $theirs->id,
             true,
@@ -126,10 +127,11 @@ final class ReportRulesTest extends TestCase
     public function testADecisionIsRecordedAgainstWhoeverMadeIt(): void
     {
         $hers = $this->fileFor(self::ALICE, 'Taxi');
-        (new SubmitReport($this->reports, $this->visible))($this->person(self::ALICE, ['write:expenses']), $hers->id);
+        $submit = new SubmitReport($this->reports, $this->access, $this->clock);
+        $submit($this->person(self::ALICE, ['write:expenses']), $hers->id);
         $this->clock->moveTo('2026-03-05T09:00:00Z');
 
-        $decided = (new DecideReport($this->reports, $this->visible))(
+        $decided = (new DecideReport($this->reports, $this->access, $this->clock))(
             $this->person(self::BOB, ['approve:expenses']),
             $hers->id,
             false,
@@ -148,7 +150,7 @@ final class ReportRulesTest extends TestCase
 
     private function file(): FileReport
     {
-        return new FileReport($this->reports, $this->clock, $this->random);
+        return new FileReport($this->reports, $this->access, $this->clock, $this->random);
     }
 
     private function fileFor(string $employee, string $title): ExpenseReport

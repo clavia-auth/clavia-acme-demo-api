@@ -12,9 +12,13 @@ declare(strict_types=1);
 namespace Acme\Expenses\Adapter\Primary\Cli;
 
 use Acme\Expenses\Application\Provisioning\AcmeBlueprint;
+use Acme\Expenses\Application\Provisioning\AuthorizationBlueprint;
+use Acme\Expenses\Application\Provisioning\Outcome;
+use Acme\Expenses\Application\Provisioning\ProvisioningReport;
 use Acme\Expenses\Application\Provisioning\ClientKind;
 use Acme\Expenses\Application\Provisioning\Provision;
 use Acme\Expenses\Application\Provisioning\Resource;
+use Acme\Expenses\Configuration\Authorization;
 use Acme\Expenses\Configuration\ProvisioningSettings;
 use Override;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -39,6 +43,18 @@ final class ProvisionCommand extends Command
     /** The web application's client, for the Next.js application's own .env.local. */
     public const string APP_CREDENTIALS = 'app.env';
 
+    /** Whether the run left fine-grained authorization in force at Clavia. */
+    private static function authorization(ProvisioningReport $report): Authorization
+    {
+        foreach ($report->items as $item) {
+            if ($item->resource === Resource::Authorization && $item->outcome === Outcome::Skipped) {
+                return Authorization::Scopes;
+            }
+        }
+
+        return Authorization::Relationships;
+    }
+
     public function __construct(private readonly Provision $provision, private readonly ProvisioningSettings $settings)
     {
         parent::__construct();
@@ -58,7 +74,11 @@ final class ProvisionCommand extends Command
     #[Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $blueprint = AcmeBlueprint::forHosts($this->settings->apiAudience, $this->settings->appUrl);
+        $blueprint = AcmeBlueprint::forHosts(
+            $this->settings->apiAudience,
+            $this->settings->appUrl,
+            AuthorizationBlueprint::fromFile($this->settings->authorizationModel),
+        );
         $report = ($this->provision)($blueprint, (bool) $input->getOption('rotate-secrets'));
 
         $kinds = [];
@@ -86,6 +106,10 @@ final class ProvisionCommand extends Command
             $credentials[$file][$prefix . '_ID'] = $item->id;
             $credentials[$file][$prefix . '_SECRET'] = $item->secret;
         }
+
+        // Which way the API decides, written where compose reads it: `relationships` once the model is in force
+        // at Clavia, `scopes` on a Clavia that names no OpenFGA. Nothing to copy by hand either way.
+        $credentials[self::API_CREDENTIALS]['ACME_AUTHORIZATION'] = self::authorization($report)->value;
 
         foreach ($credentials as $file => $values) {
             $path = $this->settings->credentialsDirectory . '/' . $file;

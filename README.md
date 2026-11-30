@@ -5,9 +5,10 @@ roles, and business decisions by OpenFGA, from a fresh Clavia install to sign-ou
 checked by deptrac) on [`clavia-auth/clavia-php`](https://github.com/clavia-auth/clavia-php). The front end is
 [clavia-acme-demo-app](https://github.com/clavia-auth/clavia-acme-demo-app).
 
-**Status: expense reports, decided by scope and role.** Today: protected resource metadata (RFC 9728), `GET /v1/me`,
-expense reports (file, change, submit, approve, reject), and `acme:provision`, which defines this API, its roles, both
-clients and the people at Clavia. OpenFGA decisions and step-up come next.
+**Status: expense reports, decided by relationships.** Today: protected resource metadata (RFC 9728), `GET /v1/me`,
+expense reports (file, change, submit, approve, reject), fine-grained authorization through Clavia's Authorization
+API (AuthZEN over OpenFGA), and `acme:provision`, which defines this API, its roles, both clients, the people, the
+model and the relationships at Clavia. Step-up and a third-party application come next.
 
 ## The reports
 
@@ -20,15 +21,37 @@ again — because that holds whoever is asking.
 | Where | What it decides | Refusal |
 |---|---|---|
 | The route's guard, in the SDK | Whether the token carries the scope the operation needs | `403` with RFC 6750's `insufficient_scope` |
-| `Application\Expenses\Visibility` | Whether this caller may touch this report | `404` for one they may not see, `403` for one that is not theirs |
-
-In this slice the second answer comes from the scopes too: everyone sees their own, whoever holds `approve:expenses`
-sees the queue, and nobody decides their own. It is deliberately crude — a manager here sees every department's —
-and it is the whole of what the fine-grained slice replaces, with the same questions answered by OpenFGA from the
-relationships between people and reports.
+| `Application\Expenses\ReportAccess` | Whether this caller may touch **this** report | `404` for one they may not see, `403` for one that is not theirs |
 
 A report the caller may not see is reported **missing**, never forbidden: the API does not confirm that somebody
 else's report exists.
+
+## Two ways to answer the second question
+
+`ACME_AUTHORIZATION` chooses, and `acme:provision` writes it to `var/api.env` to match what it managed to set up.
+
+- **`scopes`** (`Application\Expenses\ScopeReportAccess`): everybody sees their own, whoever holds
+  `approve:expenses` sees the queue, nobody decides their own. Deliberately crude — a manager sees every
+  department's — because a scope says what an application may ask for, never which report it may ask about.
+- **`relationships`** (`Adapter\Secondary\Authorization\RelationshipReportAccess`): the same four questions, asked
+  of Clavia's Authorization API (AuthZEN 1.0) and answered by OpenFGA from the relationships this API wrote. The
+  model is `resources/authorization/acme.fga`; `viewer`, `writer` and `decider` are relations of it.
+
+What the model says, and the scopes cannot:
+
+| Who | May decide |
+|---|---|
+| A manager | Their own team's reports, at any amount — never their own |
+| Finance | Any team's, from €500 up (a condition the relationship and the request each carry half of) |
+| An administrator | Any team's, at any amount |
+
+The demo's cast makes the difference visible: Bob manages the `field` team, so he decides Alice's reports and not
+Dave's, who is in `back-office`. Clavia adds what it knows of the subject to every question
+(`context.clavia.subject`), writes `role:<id>#member` itself from its own roles, and refuses a question about a
+type the model does not declare.
+
+**No answer is never a yes.** Clavia unreachable, OpenFGA too slow or a question it refuses are all one
+`NoDecision`, which the API answers `503` with — never a decision of its own, and never a fall back on the scopes.
 
 | Where | What |
 |---|---|

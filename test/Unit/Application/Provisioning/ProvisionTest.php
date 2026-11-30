@@ -11,28 +11,37 @@ declare(strict_types=1);
 
 namespace Acme\Expenses\Test\Unit\Application\Provisioning;
 
+use Acme\Expenses\Application\Authorization\Relationship;
 use Acme\Expenses\Application\Provisioning\AcmeBlueprint;
+use Acme\Expenses\Application\Provisioning\AuthorizationBlueprint;
+use Acme\Expenses\Application\Provisioning\Blueprint;
 use Acme\Expenses\Application\Provisioning\Outcome;
 use Acme\Expenses\Application\Provisioning\Provision;
 use Acme\Expenses\Test\Support\Fake\FakeClaviaConfiguration;
+use Acme\Expenses\Test\Support\Fake\InMemoryRelationships;
 use Override;
 use PHPUnit\Framework\TestCase;
+
+use function array_map;
+use function print_r;
 
 final class ProvisionTest extends TestCase
 {
     private FakeClaviaConfiguration $clavia;
+    private InMemoryRelationships $relationships;
     private Provision $provision;
 
     #[Override]
     protected function setUp(): void
     {
         $this->clavia = new FakeClaviaConfiguration();
-        $this->provision = new Provision($this->clavia);
+        $this->relationships = new InMemoryRelationships();
+        $this->provision = new Provision($this->clavia, $this->relationships);
     }
 
-    public function testTheApiComesFirstThenTheRolesThenTheClientsThenThePeople(): void
+    public function testTheApiComesFirstThenTheRolesTheClientsThePeopleAndTheModel(): void
     {
-        ($this->provision)(AcmeBlueprint::forHosts('https://api.acme.test', 'https://app.acme.test'));
+        ($this->provision)($this->blueprint());
 
         self::assertSame([
             'API Acme Expenses API',
@@ -43,20 +52,33 @@ final class ProvisionTest extends TestCase
             'client Acme Expenses',
             'client Acme Expenses API',
             'user alice@acme.test',
+            'user dave@acme.test',
             'user bob@acme.test',
             'user carol@acme.test',
             'user charlie@acme.test',
+            'access the model',
         ], $this->clavia->calls);
+    }
+
+    public function testEveryRoleIsGivenItsPermissionsOnTheApiJustMade(): void
+    {
+        ($this->provision)($this->blueprint());
+
+        self::assertSame(
+            ['employee' => 'API_1', 'manager' => 'API_1', 'finance' => 'API_1', 'admin' => 'API_1'],
+            $this->clavia->roleApis,
+        );
     }
 
     public function testEveryPersonHoldsTheRolesOfTheCast(): void
     {
-        ($this->provision)(AcmeBlueprint::forHosts('https://api.acme.test', 'https://app.acme.test'));
+        ($this->provision)($this->blueprint());
 
         // The fake numbers what it makes in order: API_1, then the roles employee, manager, finance, admin.
         self::assertSame(
             [
                 'alice@acme.test' => ['role_2'],
+                'dave@acme.test' => ['role_2'],
                 'bob@acme.test' => ['role_3'],
                 'carol@acme.test' => ['role_4'],
                 'charlie@acme.test' => ['role_5'],
@@ -65,42 +87,120 @@ final class ProvisionTest extends TestCase
         );
     }
 
-    public function testEveryRoleIsGivenItsPermissionsOnTheApiJustMade(): void
+    public function testTheApisOwnClientIsTheOneThatSpeaksForIt(): void
     {
-        ($this->provision)(AcmeBlueprint::forHosts('https://api.acme.test', 'https://app.acme.test'));
+        ($this->provision)($this->blueprint());
 
+        // The machine client, never the web application's: a client speaks for one API, and the browser's does not.
+        self::assertSame(['client_7'], $this->clavia->speakers);
+    }
+
+    public function testTheCompanysAuditorsAreRolesAndItsApproversCarryAnAmount(): void
+    {
+        ($this->provision)($this->blueprint());
+
+        $company = $this->relationships->of('company', 'acme');
         self::assertSame(
-            ['employee' => 'API_1', 'manager' => 'API_1', 'finance' => 'API_1', 'admin' => 'API_1'],
-            $this->clavia->roleApis,
+            ['auditor', 'approver', 'auditor', 'approver'],
+            array_map(static fn (Relationship $r): string => $r->relation, $company),
         );
+        foreach ($company as $relationship) {
+            self::assertSame('role', $relationship->subjectType);
+            self::assertSame('member', $relationship->subjectRelation);
+        }
+        // Finance decides from the threshold up, an administrator from nothing up.
+        self::assertSame(['threshold' => AcmeBlueprint::FINANCE_THRESHOLD], $company[1]->conditionContext);
+        self::assertSame(['threshold' => 0], $company[3]->conditionContext);
+        self::assertSame('large_amount', $company[1]->conditionName);
+    }
+
+    public function testATeamHasItsMembersAndItsManager(): void
+    {
+        ($this->provision)($this->blueprint());
+
+        $field = $this->relationships->of('team', AcmeBlueprint::FIELD);
+        // Alice and Bob are in it, and Bob manages it: three relationships, written once each.
+        self::assertCount(3, $field);
+        self::assertSame(
+            ['member', 'member', 'manager'],
+            array_map(static fn (Relationship $r): string => $r->relation, $field),
+        );
+        self::assertCount(1, $this->relationships->of('team', AcmeBlueprint::BACK_OFFICE));
+    }
+
+    public function testRunningItAgainWritesNoRelationshipTwice(): void
+    {
+        ($this->provision)($this->blueprint());
+        $written = $this->relationships->written;
+
+        // The fake refuses a relationship written twice, as OpenFGA does: a second run must notice.
+        $report = ($this->provision)($this->blueprint());
+
+        self::assertEquals($written, $this->relationships->written);
+        self::assertSame(Outcome::Updated, $this->authorizationOf($report->items));
+    }
+
+    public function testAClaviaWithNoEngineLeavesTheRelationshipsAlone(): void
+    {
+        $this->clavia->hasAnEngine = false;
+
+        $report = ($this->provision)($this->blueprint());
+
+        self::assertSame([], $this->relationships->written);
+        self::assertSame(Outcome::Skipped, $this->authorizationOf($report->items));
+    }
+
+    public function testWithoutTheApisOwnClientTheRelationshipsWait(): void
+    {
+        // The very first run: the client that writes them is one this run is making.
+        $report = (new Provision($this->clavia))($this->blueprint());
+
+        self::assertSame(Outcome::Skipped, $this->authorizationOf($report->items));
     }
 
     public function testASecretIsHandedOutOnceWhenTheClientIsMade(): void
     {
-        $first = ($this->provision)(AcmeBlueprint::forHosts('https://api.acme.test', 'https://app.acme.test'));
-        $second = ($this->provision)(AcmeBlueprint::forHosts('https://api.acme.test', 'https://app.acme.test'));
+        $first = ($this->provision)($this->blueprint());
+        $second = ($this->provision)($this->blueprint());
 
         self::assertCount(2, $first->secrets());
         self::assertSame([], $second->secrets());
-        foreach ($second->items as $item) {
-            self::assertSame(Outcome::Updated, $item->outcome);
-        }
     }
 
     public function testRotatingGivesTheExistingClientsANewSecret(): void
     {
-        $blueprint = AcmeBlueprint::forHosts('https://api.acme.test', 'https://app.acme.test');
-        ($this->provision)($blueprint);
+        ($this->provision)($this->blueprint());
 
-        $report = ($this->provision)($blueprint, true);
+        $report = ($this->provision)($this->blueprint(), true);
 
         self::assertCount(2, $report->secrets());
     }
 
     public function testASecretNeverShowsInADump(): void
     {
-        $report = ($this->provision)(AcmeBlueprint::forHosts('https://api.acme.test', 'https://app.acme.test'));
+        $report = ($this->provision)($this->blueprint());
 
         self::assertStringNotContainsString('new-secret', print_r($report->secrets()[0], true));
+    }
+
+    private function blueprint(): Blueprint
+    {
+        return AcmeBlueprint::forHosts(
+            'https://api.acme.test',
+            'https://app.acme.test',
+            new AuthorizationBlueprint(['schema_version' => '1.1']),
+        );
+    }
+
+    /** @param list<\Acme\Expenses\Application\Provisioning\Provisioned> $items */
+    private function authorizationOf(array $items): Outcome
+    {
+        foreach ($items as $item) {
+            if ($item->name === 'relationships' || $item->name === 'the model (no engine)') {
+                return $item->outcome;
+            }
+        }
+
+        self::fail('The report says nothing about the relationships.');
     }
 }

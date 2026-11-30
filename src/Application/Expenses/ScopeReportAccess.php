@@ -15,35 +15,26 @@ use Acme\Expenses\Domain\Expenses\ExpenseReport;
 use Acme\Expenses\Domain\Expenses\ExpenseReportRepository;
 use Acme\Expenses\Domain\Expenses\ReportId;
 use Acme\Expenses\Domain\Identity\Caller;
-use Acme\Expenses\Domain\Shared\Clock;
-use DateTimeImmutable;
+use Override;
 
 /**
- * Which reports a caller may see, in one place.
+ * {@see ReportAccess} from the scopes alone: everybody sees their own, whoever may approve sees the lot, and
+ * nobody decides their own.
  *
- * In this slice the answer comes from the scopes the token carries: everybody sees their own, and whoever may
- * approve sees the lot, because a queue nobody can read is a queue nobody can work. It is deliberately crude —
- * a manager here sees every department's — and it is the whole of what the fine-grained slice replaces: the same
- * three methods, answered by OpenFGA from the relationships between people and reports.
- *
- * A report the caller may not see is reported missing, never forbidden: the API does not confirm that somebody
- * else's report exists.
+ * It is deliberately crude — a manager here sees and decides every department's — because a scope says what an
+ * application may ask for, never which report it may ask about. That is the whole of what the relationships
+ * answer instead, and the two sit side by side so the difference can be seen in one place.
  */
-final readonly class Visibility
+final readonly class ScopeReportAccess implements ReportAccess
 {
     /** Whoever may decide a report may read every report. */
     public const string APPROVE = 'approve:expenses';
 
-    public function __construct(private ExpenseReportRepository $reports, private Clock $clock)
+    public function __construct(private ExpenseReportRepository $reports)
     {
     }
 
-    public function now(): DateTimeImmutable
-    {
-        return $this->clock->now();
-    }
-
-    /** @return list<ExpenseReport> */
+    #[Override]
     public function listFor(Caller $caller): array
     {
         return $caller->holds(self::APPROVE)
@@ -51,7 +42,7 @@ final readonly class Visibility
             : $this->reports->ofEmployee($caller->subject);
     }
 
-    /** @throws ReportNotFound when there is none, or it is not this caller's to see. */
+    #[Override]
     public function one(Caller $caller, ReportId $id): ExpenseReport
     {
         $report = $this->reports->find($id);
@@ -62,10 +53,7 @@ final readonly class Visibility
         return $report;
     }
 
-    /**
-     * @throws ReportNotFound when there is none, or it is not this caller's to see.
-     * @throws NotAllowed     when it is somebody else's.
-     */
+    #[Override]
     public function theirs(Caller $caller, ReportId $id): ExpenseReport
     {
         $report = $this->one($caller, $id);
@@ -74,5 +62,22 @@ final readonly class Visibility
         }
 
         return $report;
+    }
+
+    #[Override]
+    public function toDecide(Caller $caller, ReportId $id): ExpenseReport
+    {
+        $report = $this->one($caller, $id);
+        if ($report->belongsTo($caller->subject)) {
+            throw NotAllowed::nobodyDecidesTheirOwn();
+        }
+
+        return $report;
+    }
+
+    #[Override]
+    public function recordFiled(ExpenseReport $report, Caller $filedBy): void
+    {
+        // Nothing to record: these answers are worked out from the token, every time.
     }
 }

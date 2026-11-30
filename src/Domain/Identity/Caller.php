@@ -30,6 +30,8 @@ final readonly class Caller
         public string $subject,
         public array $scopes,
         public ?string $assurance,
+        /** The person's team, from the API's `team` claim, or null for anyone the directory places nowhere. */
+        public ?string $team = null,
     ) {
         if ($subject === '' || mb_strlen($subject) > 255) {
             throw new InvalidValue('A caller has a subject of 1 to 255 characters.');
@@ -42,10 +44,11 @@ final readonly class Caller
     /**
      * @param list<string> $scopes
      * @param string|null $assurance the `acr` of the sign-in, null for a single factor
+     * @param string|null $team the `team` claim the API asked Clavia to add from the account's `app_metadata`
      */
-    public static function person(string $subject, array $scopes, ?string $assurance): self
+    public static function person(string $subject, array $scopes, ?string $assurance, ?string $team = null): self
     {
-        return new self(CallerKind::Person, $subject, $scopes, $assurance);
+        return new self(CallerKind::Person, $subject, $scopes, $assurance, $team);
     }
 
     /** @param list<string> $scopes */

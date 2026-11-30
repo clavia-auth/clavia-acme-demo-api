@@ -13,6 +13,7 @@ namespace Acme\Expenses\Test\Support\Fake;
 
 use Acme\Expenses\Application\Port\ClaviaConfiguration;
 use Acme\Expenses\Application\Provisioning\ApiBlueprint;
+use Acme\Expenses\Application\Provisioning\AuthorizationBlueprint;
 use Acme\Expenses\Application\Provisioning\ClientBlueprint;
 use Acme\Expenses\Application\Provisioning\Outcome;
 use Acme\Expenses\Application\Provisioning\Provisioned;
@@ -69,6 +70,27 @@ final class FakeClaviaConfiguration implements ClaviaConfiguration
         $this->userRoles[$user->email] = $roleIds;
 
         return $this->ensure(Resource::User, $user->email, null);
+    }
+
+    /** @var list<string> the clients named as speaking for the API, if authorization was switched on */
+    public array $speakers = [];
+
+    /** Set to refuse authorization, as a Clavia that names no OpenFGA does. */
+    public bool $hasAnEngine = true;
+
+    #[Override]
+    public function ensureAuthorization(
+        string $apiId,
+        AuthorizationBlueprint $authorization,
+        array $clientIds,
+    ): Provisioned {
+        if (!$this->hasAnEngine) {
+            return new Provisioned(Resource::Authorization, 'the model (no engine)', $apiId, Outcome::Skipped);
+        }
+        $this->speakers = $clientIds;
+        $this->calls[] = Resource::Authorization->value . ' the model';
+
+        return new Provisioned(Resource::Authorization, 'the model', $apiId, Outcome::Updated);
     }
 
     private function ensure(Resource $resource, string $name, ?bool $rotate): Provisioned

@@ -23,6 +23,8 @@ services:
       CLAVIA_ISSUER: ${CLAVIA_ISSUER:-https://auth.clavia.test}
       CLAVIA_API_AUDIENCE: ${CLAVIA_API_AUDIENCE:-https://api.acme.test}
       CLAVIA_API_URL: ${CLAVIA_API_URL:-https://api.acme.test}
+      # The Authorization API at Clavia: its URL is its audience (no trailing slash).
+      CLAVIA_ACCESS_URL: ${CLAVIA_ACCESS_URL:-https://management.clavia.test/access}
       CLAVIA_CA_BUNDLE: /srv/acme-api/certs/rootCA.pem   # the container path: never the host shell's value
       # For `bin/acme acme:provision` only: the Management API (its base URL ends with /api/v1) and the machine client allowed to configure Clavia.
       CLAVIA_MANAGEMENT_URL: ${CLAVIA_MANAGEMENT_URL:-https://management.clavia.test/api/v1}

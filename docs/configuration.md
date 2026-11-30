@@ -91,7 +91,38 @@ so without a grant every answer is `active: false` and the API refuses each toke
 finds on the `clavia-edge` network; `CLAVIA_CONTAINER` names it when that guess is wrong. Run it again after a
 `make reset` in Clavia, which forgets the grant with everything else.
 
-## 5. What the application asks for
+## 5. Fine-grained authorization
+
+Roles decide what a token may ask for. They cannot say *which* report a manager may approve, and that is what
+this part is for: `acme:provision` switches fine-grained authorization on for the API
+(`PUT /api/v1/resource-servers/{id}/authorization`, `update:resource_servers`), with the model from
+`resources/authorization/acme.json` and the API's own machine client as the one that speaks for it.
+
+| Written by | What | When |
+|---|---|---|
+| Clavia | `role:<id>#member@user:<id>` | Whenever somebody is given or loses a role |
+| `acme:provision` | `company:acme#auditor` and `#approver`, by role; `team:<name>#member` and `#manager` | Every run, writing only what is missing |
+| The API | `report:<id>#employee`, `#company`, `#owner_team` | As each report is filed |
+
+The teams are written twice over, on purpose: into each account's `app_metadata`, from where Clavia works out the
+API's `team` claim so the API never has to ask a directory who somebody is, and into the model, from where OpenFGA
+works out whose reports a manager may decide.
+
+Relationships are the API's own, written with its own client against the **Authorization API**
+(`https://management.{domain}/access`), whose scopes a grant from the shell gives it (`bin/grant-client`). Clavia
+keeps nothing of them: they live in OpenFGA alone.
+
+Two things are worth knowing about running this:
+
+- **The first run cannot finish it.** It makes the API's own client, so only the next run has credentials to write
+  relationships with. `make provision` therefore provisions, grants, restarts and provisions again.
+- **A relationship written twice is refused**, so the run reads back what is on `company:acme` and each team, and
+  writes the difference. A report's own relationships are written once, when it is filed.
+
+On a Clavia that names no OpenFGA, switching it on answers `409`; the run records that, writes
+`ACME_AUTHORIZATION=scopes`, and the API decides from the scopes alone.
+
+## 6. What the application asks for
 
 `CLAVIA_SCOPES` in the app asks for `openid profile email offline_access` plus the four permissions (Clavia accepts `offline_access` since clavia-auth/clavia#292, on `main` and in the next release; the refresh token itself comes from the client's `refresh_token` grant), with
 `CLAVIA_AUDIENCE=https://api.acme.test`. Clavia narrows the token to the API's permissions, then to what the person's

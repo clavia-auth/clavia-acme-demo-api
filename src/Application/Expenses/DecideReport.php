@@ -15,33 +15,29 @@ use Acme\Expenses\Domain\Expenses\ExpenseReport;
 use Acme\Expenses\Domain\Expenses\ExpenseReportRepository;
 use Acme\Expenses\Domain\Expenses\ReportId;
 use Acme\Expenses\Domain\Identity\Caller;
+use Acme\Expenses\Domain\Shared\Clock;
 
 /**
- * Approve or reject a submitted report. The `approve:expenses` scope is the route's; the one rule here is that
- * nobody decides their own.
- *
- * **This is the slice OpenFGA replaces.** A role says "may approve something"; which reports is a relationship —
- * a manager approves their own team's, finance approves above an amount — and that question goes to the decision
- * engine in the next slice, at exactly this line.
+ * Approve or reject a submitted report. The `approve:expenses` scope is the route's; which report this caller may
+ * decide is {@see ReportAccess}'s, and that is where the demo's two answers differ.
  */
 final readonly class DecideReport
 {
-    public function __construct(private ExpenseReportRepository $reports, private Visibility $visible)
-    {
+    public function __construct(
+        private ExpenseReportRepository $reports,
+        private ReportAccess $access,
+        private Clock $clock,
+    ) {
     }
 
     /**
      * @throws ReportNotFound when there is no such report, or it is not this caller's to see.
-     * @throws NotAllowed     when the report is the caller's own.
+     * @throws NotAllowed     when deciding it is not theirs to do.
      */
     public function __invoke(Caller $caller, ReportId $id, bool $approve): ExpenseReport
     {
-        $report = $this->visible->one($caller, $id);
-        if ($report->belongsTo($caller->subject)) {
-            throw NotAllowed::nobodyDecidesTheirOwn();
-        }
-
-        $now = $this->visible->now();
+        $report = $this->access->toDecide($caller, $id);
+        $now = $this->clock->now();
         $decided = $approve ? $report->approve($caller->subject, $now) : $report->reject($caller->subject, $now);
         $this->reports->save($decided);
 

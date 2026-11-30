@@ -54,6 +54,7 @@ final class BlueprintTest extends TestCase
         self::assertSame(
             [
                 'alice@acme.test' => ['employee'],
+                'dave@acme.test' => ['employee'],
                 'bob@acme.test' => ['manager'],
                 'carol@acme.test' => ['finance'],
                 'charlie@acme.test' => ['admin'],
@@ -63,6 +64,30 @@ final class BlueprintTest extends TestCase
                 array_map(static fn (UserBlueprint $user): array => $user->roles, $users),
             ),
         );
+    }
+
+    public function testTheCastIsInTwoTeamsAndOnlyOneOfThemHasAManagerHere(): void
+    {
+        $blueprint = AcmeBlueprint::forHosts('https://api.acme.test', 'https://app.acme.test');
+
+        self::assertSame([AcmeBlueprint::FIELD, AcmeBlueprint::BACK_OFFICE], $blueprint->teams());
+        $managers = [];
+        foreach ($blueprint->users as $user) {
+            if ($user->managesTheTeam) {
+                $managers[] = $user->email;
+            }
+        }
+        // Bob manages the field team, so he decides Alice's reports and not Dave's: the point of the model.
+        self::assertSame(['bob@acme.test'], $managers);
+    }
+
+    public function testTheApiAsksClaviaForTheTeamAsAClaim(): void
+    {
+        $claims = AcmeBlueprint::forHosts('https://api.acme.test', 'https://app.acme.test')->api->claims;
+
+        self::assertCount(1, $claims);
+        self::assertSame('team', $claims[0]->name);
+        self::assertSame('app_metadata.team', $claims[0]->source);
     }
 
     public function testTheDemoBlueprintHoldsTogether(): void

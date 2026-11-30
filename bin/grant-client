@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 #
-# Give the API's own client its stake in the API at Clavia.
+# Give the API's own client what it can only be given from a shell at Clavia: its stake in the API, so
+# introspection answers, and the Authorization API's scopes, so it can ask for decisions and write relationships.
 #
 # Clavia answers an introspection call only about a token the caller has a stake in: one it was issued, or one for an
 # API it holds a grant on. The API's client was issued none of the tokens it receives, so without a grant every
@@ -49,5 +50,19 @@ if [[ -z "${container}" ]]; then
   exit 1
 fi
 
+# The Authorization API exists once a Clavia that names an OpenFGA has been told to register it. Registering it
+# again changes nothing, and on a Clavia without one it simply is not there.
+echo "Registering Clavia's system APIs, in ${container}."
+docker exec "${container}" bin/clavia management-api:register >/dev/null
+
 echo "Granting ${client_id} its stake in ${audience}, in ${container}."
 docker exec "${container}" bin/clavia clients:grant "${client_id}" --audience "${audience}"
+
+# …and the Authorization API, whose audience is its URL. A Clavia with no OpenFGA has none, and the demo then
+# decides from the scopes alone, so a refusal here is reported and not fatal.
+access="${CLAVIA_ACCESS_URL:-https://management.clavia.test/access}"
+echo "Granting ${client_id} the Authorization API's scopes (${access})."
+docker exec "${container}" bin/clavia clients:grant "${client_id}" \
+  --audience "${access}" \
+  --scope "evaluate:access search:access write:relationships" \
+  || echo "  (no Authorization API: this Clavia names no OpenFGA, and the demo will decide from the scopes)"

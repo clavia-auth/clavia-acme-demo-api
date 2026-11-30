@@ -18,13 +18,13 @@ use Acme\Expenses\Domain\Identity\Caller;
 /** One report, if this caller may see it. The `read:expenses` scope is the route's. */
 final readonly class ReadReport
 {
-    public function __construct(private Visibility $visible)
+    public function __construct(private ReportAccess $access)
     {
     }
 
     /** @throws ReportNotFound when there is none, or it is not this caller's to see. */
     public function __invoke(Caller $caller, ReportId $id): ExpenseReport
     {
-        return $this->visible->one($caller, $id);
+        return $this->access->one($caller, $id);
     }
 }

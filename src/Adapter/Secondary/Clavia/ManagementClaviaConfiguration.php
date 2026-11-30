@@ -14,6 +14,7 @@ namespace Acme\Expenses\Adapter\Secondary\Clavia;
 use Acme\Expenses\Application\Port\ClaviaConfiguration;
 use Acme\Expenses\Application\Provisioning\AcmeBlueprint;
 use Acme\Expenses\Application\Provisioning\ApiBlueprint;
+use Acme\Expenses\Application\Provisioning\AuthorizationBlueprint;
 use Acme\Expenses\Application\Provisioning\ClientBlueprint;
 use Acme\Expenses\Application\Provisioning\ClientKind;
 use Acme\Expenses\Application\Provisioning\Outcome;
@@ -22,6 +23,8 @@ use Acme\Expenses\Application\Provisioning\Resource;
 use Acme\Expenses\Application\Provisioning\RoleBlueprint;
 use Acme\Expenses\Application\Provisioning\UserBlueprint;
 use Clavia\Sdk\Management\ManagementClient;
+use Clavia\Sdk\Management\ManagementError;
+use Fig\Http\Message\StatusCodeInterface;
 use Override;
 use UnexpectedValueException;
 
@@ -49,6 +52,17 @@ final readonly class ManagementClaviaConfiguration implements ClaviaConfiguratio
         foreach ($api->permissions as $permission) {
             $permissions[] = ['value' => $permission->value, 'description' => $permission->description];
         }
+        $claims = [];
+        foreach ($api->claims as $claim) {
+            $claims[] = ['name' => $claim->name, 'source' => $claim->source];
+        }
+        $state = [
+            'name' => $api->name,
+            'permissions' => $permissions,
+            'enforce_policies' => $api->enforceRoles,
+            'access_token_format' => $api->accessTokenFormat,
+            'claims' => $claims,
+        ];
 
         $servers = $this->management->resourceServers();
         $existing = $this->find(
@@ -57,6 +71,7 @@ final readonly class ManagementClaviaConfiguration implements ClaviaConfiguratio
             $api->identifier,
         );
         if ($existing === null) {
+            // `claims` is the update's to set, so a new API is created and then brought to its whole state.
             $created = $servers->create([
                 'identifier' => $api->identifier,
                 'name' => $api->name,
@@ -64,16 +79,13 @@ final readonly class ManagementClaviaConfiguration implements ClaviaConfiguratio
                 'enforce_policies' => $api->enforceRoles,
                 'access_token_format' => $api->accessTokenFormat,
             ]);
+            $id = self::string($created, 'id');
+            $servers->update($id, $state);
 
-            return new Provisioned(Resource::Api, $api->name, self::string($created, 'id'), Outcome::Created);
+            return new Provisioned(Resource::Api, $api->name, $id, Outcome::Created);
         }
         $id = self::string($existing, 'id');
-        $servers->update($id, [
-            'name' => $api->name,
-            'permissions' => $permissions,
-            'enforce_policies' => $api->enforceRoles,
-            'access_token_format' => $api->accessTokenFormat,
-        ]);
+        $servers->update($id, $state);
 
         return new Provisioned(Resource::Api, $api->name, $id, Outcome::Updated);
     }
@@ -172,10 +184,38 @@ final readonly class ManagementClaviaConfiguration implements ClaviaConfiguratio
             $id = self::string($existing, 'id');
             $outcome = Outcome::Updated;
         }
+        // The team, in the application metadata only operators write, from where the API's `team` claim is worked
+        // out. It is replaced whole, and needs update:users_app_metadata beside update:users.
+        $users->update($id, ['app_metadata' => $user->team === null ? [] : ['team' => $user->team]]);
         // update:roles, not update:users: handing out roles is the authority this run is about.
         $users->setRoles($id, ['role_ids' => $roleIds]);
 
         return new Provisioned(Resource::User, $user->email, $id, $outcome);
+    }
+
+    #[Override]
+    public function ensureAuthorization(
+        string $apiId,
+        AuthorizationBlueprint $authorization,
+        array $clientIds,
+    ): Provisioned {
+        try {
+            $this->management->resourceServers()->putAuthorization($apiId, [
+                'model' => $authorization->model,
+                'clients' => $clientIds,
+                'denial_reasons' => $authorization->denialReasons,
+            ]);
+        } catch (ManagementError $refusal) {
+            // A Clavia that names no OpenFGA answers 409: there is nothing to switch on, and the API decides
+            // from the scopes instead. Anything else is a fault worth stopping for.
+            if ($refusal->status !== StatusCodeInterface::STATUS_CONFLICT) {
+                throw $refusal;
+            }
+
+            return new Provisioned(Resource::Authorization, 'the model (no engine)', $apiId, Outcome::Skipped);
+        }
+
+        return new Provisioned(Resource::Authorization, 'the model', $apiId, Outcome::Updated);
     }
 
     /**

@@ -1,0 +1,151 @@
+<?php
+
+/**
+ * This file is part of clavia-auth/clavia-acme-demo-api, the Acme Expenses demo API for Clavia.
+ *
+ * @license   BSD-3-Clause — see the LICENSE file distributed with this source code.
+ * @copyright Copyright (c) 2026 Phayne Limited. (https://phayne.io)
+ */
+
+declare(strict_types=1);
+
+namespace Acme\Expenses\Test\Unit\Application\Provisioning;
+
+use Acme\Expenses\Application\Provisioning\AcmeBlueprint;
+use Acme\Expenses\Application\Provisioning\AuthorizationBlueprint;
+use PHPUnit\Framework\TestCase;
+
+use function array_column;
+use function array_keys;
+use function dirname;
+use function file_get_contents;
+use function is_array;
+use function str_contains;
+
+/**
+ * The model the API sends, against the names the code uses. A relation renamed in one and not the other is a
+ * question Clavia refuses at run time; this says so at build time instead.
+ */
+final class AuthorizationModelTest extends TestCase
+{
+    /** @return array<string, mixed> */
+    private static function model(): array
+    {
+        return AuthorizationBlueprint::fromFile(dirname(__DIR__, 4) . '/resources/authorization/acme.json')->model;
+    }
+
+    public function testItIsASchemaOnePointOneModelDeclaringTheTypesTheDemoUses(): void
+    {
+        $model = self::model();
+        self::assertSame('1.1', $model['schema_version'] ?? null);
+        $types = $model['type_definitions'] ?? null;
+        self::assertIsArray($types);
+
+        self::assertSame(
+            ['user', 'role', AcmeBlueprint::TEAM, AcmeBlueprint::COMPANY, AcmeBlueprint::REPORT],
+            array_column($types, 'type'),
+        );
+    }
+
+    public function testClaviasOwnTypesAreInClaviasShape(): void
+    {
+        $role = self::typeOf('role');
+
+        // Clavia writes who holds a role, from its own roles; a model may declare it only as `member: [user]`.
+        self::assertSame(['member'], array_keys(self::relationsOf($role)));
+        self::assertSame(
+            [['type' => 'user']],
+            self::metadataOf($role)['member']['directly_related_user_types'] ?? null,
+        );
+        self::assertSame([], self::relationsOf(self::typeOf('user')));
+    }
+
+    public function testAReportDeclaresEveryRelationTheApiNames(): void
+    {
+        $relations = array_keys(self::relationsOf(self::typeOf(AcmeBlueprint::REPORT)));
+
+        foreach (
+            [
+                AcmeBlueprint::EMPLOYEE,
+                AcmeBlueprint::OWNER_TEAM,
+                AcmeBlueprint::COMPANY,
+                AcmeBlueprint::WRITER,
+                AcmeBlueprint::VIEWER,
+                AcmeBlueprint::DECIDER,
+            ] as $relation
+        ) {
+            self::assertContains($relation, $relations);
+        }
+    }
+
+    public function testDecidingIsNeverTheEmployeesOwn(): void
+    {
+        $decider = self::relationsOf(self::typeOf(AcmeBlueprint::REPORT))[AcmeBlueprint::DECIDER] ?? null;
+        self::assertIsArray($decider);
+
+        // `but not employee`: the rule the scope answers could only state in PHP is in the model here.
+        self::assertSame(
+            ['computedUserset' => ['relation' => AcmeBlueprint::EMPLOYEE]],
+            $decider['difference']['subtract'] ?? null,
+        );
+    }
+
+    public function testTheAmountIsAConditionTheRelationshipAndTheRequestShareHalfOfEach(): void
+    {
+        $condition = self::model()['conditions']['large_amount'] ?? null;
+        self::assertIsArray($condition);
+
+        self::assertSame('amount >= threshold', $condition['expression'] ?? null);
+        self::assertSame('TYPE_NAME_INT', $condition['parameters']['amount']['type_name'] ?? null);
+        self::assertSame('TYPE_NAME_INT', $condition['parameters']['threshold']['type_name'] ?? null);
+    }
+
+    public function testTheReadableModelNamesTheSameRelations(): void
+    {
+        $source = (string) file_get_contents(dirname(__DIR__, 4) . '/resources/authorization/acme.fga');
+
+        foreach ([AcmeBlueprint::VIEWER, AcmeBlueprint::WRITER, AcmeBlueprint::DECIDER, 'large_amount'] as $name) {
+            self::assertTrue(str_contains($source, $name), $name . ' is not in acme.fga.');
+        }
+    }
+
+    /** @return array<string, mixed> */
+    private static function typeOf(string $name): array
+    {
+        /** @var list<array<string, mixed>> $types */
+        $types = self::model()['type_definitions'];
+        foreach ($types as $type) {
+            if (($type['type'] ?? null) === $name) {
+                return $type;
+            }
+        }
+
+        self::fail('The model declares no ' . $name . '.');
+    }
+
+    /**
+     * @param array<string, mixed> $type
+     * @return array<string, mixed>
+     */
+    private static function relationsOf(array $type): array
+    {
+        $relations = $type['relations'] ?? [];
+        self::assertIsArray($relations);
+
+        /** @var array<string, mixed> $relations */
+        return $relations;
+    }
+
+    /**
+     * @param array<string, mixed> $type
+     * @return array<string, mixed>
+     */
+    private static function metadataOf(array $type): array
+    {
+        $metadata = $type['metadata']['relations'] ?? [];
+        self::assertIsArray($metadata);
+
+        /** @var array<string, mixed> $metadata */
+        return $metadata;
+    }
+}

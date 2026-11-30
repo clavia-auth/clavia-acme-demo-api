@@ -30,6 +30,8 @@ final readonly class Blueprint
         public array $roles,
         public array $clients,
         public array $users = [],
+        /** Null on a Clavia that names no OpenFGA: the API then decides from the scopes alone. */
+        public ?AuthorizationBlueprint $authorization = null,
     ) {
         $defined = $api->permissionValues();
         foreach ($roles as $role) {
@@ -51,5 +53,18 @@ final readonly class Blueprint
                 }
             }
         }
+    }
+
+    /** @return list<string> the teams the cast belongs to, each named once, in the order they first appear */
+    public function teams(): array
+    {
+        $teams = [];
+        foreach ($this->users as $user) {
+            if ($user->team !== null && !in_array($user->team, $teams, true)) {
+                $teams[] = $user->team;
+            }
+        }
+
+        return $teams;
     }
 }

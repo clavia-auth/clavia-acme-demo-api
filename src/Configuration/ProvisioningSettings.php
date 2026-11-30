@@ -32,6 +32,8 @@ final readonly class ProvisioningSettings
         public ?string $caBundle,
         /** The directory the secrets of the clients just made are written to, never printed. */
         public string $credentialsDirectory,
+        /** The authorization model, in OpenFGA's JSON form, as `resources/authorization/acme.fga` reads. */
+        public string $authorizationModel,
     ) {
     }
 
@@ -58,6 +60,7 @@ final readonly class ProvisioningSettings
             isDevelopment: $development,
             caBundle: $read('CLAVIA_CA_BUNDLE'),
             credentialsDirectory: $read('ACME_CREDENTIALS_DIR') ?? 'var',
+            authorizationModel: $read('ACME_AUTHORIZATION_MODEL') ?? 'resources/authorization/acme.json',
         );
     }
 }

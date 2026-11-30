@@ -16,22 +16,26 @@ use Acme\Expenses\Domain\Expenses\ExpenseReportRepository;
 use Acme\Expenses\Domain\Expenses\Money;
 use Acme\Expenses\Domain\Expenses\ReportId;
 use Acme\Expenses\Domain\Identity\Caller;
+use Acme\Expenses\Domain\Shared\Clock;
 
 /** Change a draft of one's own. The report itself refuses once it has been submitted. */
 final readonly class ChangeReport
 {
-    public function __construct(private ExpenseReportRepository $reports, private Visibility $visible)
-    {
+    public function __construct(
+        private ExpenseReportRepository $reports,
+        private ReportAccess $access,
+        private Clock $clock,
+    ) {
     }
 
     /**
      * @throws ReportNotFound when there is no such report, or it is not this caller's to see.
-     * @throws NotAllowed     when it belongs to somebody else.
+     * @throws NotAllowed     when it is not theirs to change.
      */
     public function __invoke(Caller $caller, ReportId $id, string $title, int $amount, string $currency): ExpenseReport
     {
-        $report = $this->visible->theirs($caller, $id);
-        $changed = $report->change($title, Money::of($amount, $currency), $this->visible->now());
+        $report = $this->access->theirs($caller, $id);
+        $changed = $report->change($title, Money::of($amount, $currency), $this->clock->now());
         $this->reports->save($changed);
 
         return $changed;

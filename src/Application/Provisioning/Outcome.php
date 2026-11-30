@@ -16,4 +16,5 @@ enum Outcome: string
 {
     case Created = 'created';
     case Updated = 'updated';
+    case Skipped = 'skipped';
 }

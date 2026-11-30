@@ -1,0 +1,221 @@
+{
+  "schema_version": "1.1",
+  "type_definitions": [
+    {
+      "type": "user"
+    },
+    {
+      "type": "role",
+      "relations": {
+        "member": {
+          "this": {}
+        }
+      },
+      "metadata": {
+        "relations": {
+          "member": {
+            "directly_related_user_types": [
+              {
+                "type": "user"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "team",
+      "relations": {
+        "member": {
+          "this": {}
+        },
+        "manager": {
+          "this": {}
+        }
+      },
+      "metadata": {
+        "relations": {
+          "member": {
+            "directly_related_user_types": [
+              {
+                "type": "user"
+              }
+            ]
+          },
+          "manager": {
+            "directly_related_user_types": [
+              {
+                "type": "user"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "company",
+      "relations": {
+        "auditor": {
+          "this": {}
+        },
+        "approver": {
+          "this": {}
+        }
+      },
+      "metadata": {
+        "relations": {
+          "auditor": {
+            "directly_related_user_types": [
+              {
+                "type": "role",
+                "relation": "member"
+              }
+            ]
+          },
+          "approver": {
+            "directly_related_user_types": [
+              {
+                "type": "role",
+                "relation": "member",
+                "condition": "large_amount"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "report",
+      "relations": {
+        "employee": {
+          "this": {}
+        },
+        "owner_team": {
+          "this": {}
+        },
+        "company": {
+          "this": {}
+        },
+        "writer": {
+          "computedUserset": {
+            "relation": "employee"
+          }
+        },
+        "viewer": {
+          "union": {
+            "child": [
+              {
+                "computedUserset": {
+                  "relation": "employee"
+                }
+              },
+              {
+                "tupleToUserset": {
+                  "tupleset": {
+                    "relation": "company"
+                  },
+                  "computedUserset": {
+                    "relation": "auditor"
+                  }
+                }
+              },
+              {
+                "tupleToUserset": {
+                  "tupleset": {
+                    "relation": "owner_team"
+                  },
+                  "computedUserset": {
+                    "relation": "manager"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "decider": {
+          "difference": {
+            "base": {
+              "union": {
+                "child": [
+                  {
+                    "tupleToUserset": {
+                      "tupleset": {
+                        "relation": "company"
+                      },
+                      "computedUserset": {
+                        "relation": "approver"
+                      }
+                    }
+                  },
+                  {
+                    "tupleToUserset": {
+                      "tupleset": {
+                        "relation": "owner_team"
+                      },
+                      "computedUserset": {
+                        "relation": "manager"
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "subtract": {
+              "computedUserset": {
+                "relation": "employee"
+              }
+            }
+          }
+        }
+      },
+      "metadata": {
+        "relations": {
+          "employee": {
+            "directly_related_user_types": [
+              {
+                "type": "user"
+              }
+            ]
+          },
+          "owner_team": {
+            "directly_related_user_types": [
+              {
+                "type": "team"
+              }
+            ]
+          },
+          "company": {
+            "directly_related_user_types": [
+              {
+                "type": "company"
+              }
+            ]
+          },
+          "writer": {
+            "directly_related_user_types": []
+          },
+          "viewer": {
+            "directly_related_user_types": []
+          },
+          "decider": {
+            "directly_related_user_types": []
+          }
+        }
+      }
+    }
+  ],
+  "conditions": {
+    "large_amount": {
+      "name": "large_amount",
+      "expression": "amount >= threshold",
+      "parameters": {
+        "amount": {
+          "type_name": "TYPE_NAME_INT"
+        },
+        "threshold": {
+          "type_name": "TYPE_NAME_INT"
+        }
+      }
+    }
+  }
+}

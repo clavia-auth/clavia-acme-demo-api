@@ -17,6 +17,7 @@ final readonly class ApiBlueprint
     /**
      * @param list<PermissionBlueprint> $permissions
      * @param 'jwt'|'opaque' $accessTokenFormat
+     * @param list<ClaimBlueprint> $claims
      */
     public function __construct(
         public string $identifier,
@@ -26,6 +27,8 @@ final readonly class ApiBlueprint
         public bool $enforceRoles,
         /** `opaque` (introspected, revocable at once) or `jwt` (verified locally, valid until it expires). */
         public string $accessTokenFormat,
+        /** The custom claims Clavia adds to this API's tokens, and reports when they are introspected. */
+        public array $claims = [],
     ) {
     }
 

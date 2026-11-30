@@ -14,6 +14,8 @@ namespace Acme\Expenses\Adapter\Primary\Http\Auth;
 use Acme\Expenses\Domain\Identity\Caller;
 use Clavia\Sdk\Api\AccessToken;
 
+use function is_string;
+
 /**
  * The seam between the SDK and the domain: an accepted access token becomes a {@see Caller}. Nothing inside the
  * hexagon imports `Clavia\Sdk`.
@@ -26,6 +28,10 @@ final class CallerFromAccessToken
             return Caller::application($token->clientId ?? $token->sub ?? '', $token->scopes);
         }
 
-        return Caller::person($token->sub ?? '', $token->scopes, $token->acr);
+        // `team` is a custom claim of this API, worked out by Clavia from the account's app_metadata, so the
+        // API never asks a directory who somebody is: the token says.
+        $team = $token->claims['team'] ?? null;
+
+        return Caller::person($token->sub ?? '', $token->scopes, $token->acr, is_string($team) ? $team : null);
     }
 }

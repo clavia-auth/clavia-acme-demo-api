@@ -31,6 +31,16 @@ final class NotAllowed extends RuntimeException
         return new self('A report is decided by somebody other than the person who filed it.');
     }
 
+    /**
+     * Deciding this report is not this caller's to do. The scope rules know one reason (their own report); the
+     * relationships know several — their own, another team's, an amount below what their role may approve — and
+     * say none of them, because a refusal that explains itself tells a caller what to try next.
+     */
+    public static function theReportIsNotTheirsToDecide(): self
+    {
+        return new self('Deciding this report is not yours to do.');
+    }
+
     public static function onlyAPersonFilesReports(): self
     {
         return new self('An application acting as itself files no report: a report belongs to an employee.');

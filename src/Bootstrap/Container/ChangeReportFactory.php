@@ -12,8 +12,9 @@ declare(strict_types=1);
 namespace Acme\Expenses\Bootstrap\Container;
 
 use Acme\Expenses\Application\Expenses\ChangeReport;
-use Acme\Expenses\Application\Expenses\Visibility;
+use Acme\Expenses\Application\Expenses\ReportAccess;
 use Acme\Expenses\Domain\Expenses\ExpenseReportRepository;
+use Acme\Expenses\Domain\Shared\Clock;
 use Psr\Container\ContainerInterface;
 
 final class ChangeReportFactory
@@ -22,7 +23,8 @@ final class ChangeReportFactory
     {
         return new ChangeReport(
             Services::get($container, ExpenseReportRepository::class),
-            Services::get($container, Visibility::class),
+            Services::get($container, ReportAccess::class),
+            Services::get($container, Clock::class),
         );
     }
 }

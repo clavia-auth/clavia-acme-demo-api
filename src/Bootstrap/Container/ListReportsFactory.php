@@ -12,13 +12,13 @@ declare(strict_types=1);
 namespace Acme\Expenses\Bootstrap\Container;
 
 use Acme\Expenses\Application\Expenses\ListReports;
-use Acme\Expenses\Application\Expenses\Visibility;
+use Acme\Expenses\Application\Expenses\ReportAccess;
 use Psr\Container\ContainerInterface;
 
 final class ListReportsFactory
 {
     public function __invoke(ContainerInterface $container): ListReports
     {
-        return new ListReports(Services::get($container, Visibility::class));
+        return new ListReports(Services::get($container, ReportAccess::class));
     }
 }

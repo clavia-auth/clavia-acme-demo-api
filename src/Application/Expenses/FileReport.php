@@ -20,11 +20,17 @@ use Acme\Expenses\Domain\Identity\CallerKind;
 use Acme\Expenses\Domain\Shared\Clock;
 use Acme\Expenses\Domain\Shared\RandomSource;
 
-/** File a new report, as a draft belonging to the person calling. The `write:expenses` scope is the route's. */
+/**
+ * File a new report, as a draft belonging to the person calling. The `write:expenses` scope is the route's.
+ *
+ * The report is saved first and recorded with {@see ReportAccess::recordFiled()} after: with relationships that
+ * is a call to Clavia, and a report nobody can see yet is better than a relationship pointing at nothing.
+ */
 final readonly class FileReport
 {
     public function __construct(
         private ExpenseReportRepository $reports,
+        private ReportAccess $access,
         private Clock $clock,
         private RandomSource $random,
     ) {
@@ -45,6 +51,7 @@ final readonly class FileReport
             $this->clock->now(),
         );
         $this->reports->save($report);
+        $this->access->recordFiled($report, $caller);
 
         return $report;
     }

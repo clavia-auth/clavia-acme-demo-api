@@ -68,7 +68,8 @@ use Acme\Expenses\Application\Expenses\FileReport;
 use Acme\Expenses\Application\Expenses\ListReports;
 use Acme\Expenses\Application\Expenses\ReadReport;
 use Acme\Expenses\Application\Expenses\SubmitReport;
-use Acme\Expenses\Application\Expenses\Visibility;
+use Acme\Expenses\Adapter\Secondary\Authorization\AccessApi;
+use Acme\Expenses\Application\Expenses\ReportAccess;
 use Acme\Expenses\Bootstrap\Container\ApproveReportHandlerFactory;
 use Acme\Expenses\Bootstrap\Container\ChangeReportFactory;
 use Acme\Expenses\Bootstrap\Container\ChangeReportHandlerFactory;
@@ -85,7 +86,8 @@ use Acme\Expenses\Bootstrap\Container\RejectReportHandlerFactory;
 use Acme\Expenses\Bootstrap\Container\ScopeGuardFactory;
 use Acme\Expenses\Bootstrap\Container\SubmitReportFactory;
 use Acme\Expenses\Bootstrap\Container\SubmitReportHandlerFactory;
-use Acme\Expenses\Bootstrap\Container\VisibilityFactory;
+use Acme\Expenses\Bootstrap\Container\AccessApiFactory;
+use Acme\Expenses\Bootstrap\Container\ReportAccessFactory;
 use Acme\Expenses\Domain\Expenses\ExpenseReportRepository;
 use Acme\Expenses\Domain\Shared\Clock;
 use Acme\Expenses\Domain\Shared\RandomSource;
@@ -128,7 +130,8 @@ final class ConfigProvider
             SystemClock::class => InvokableFactory::class,
             Urandom::class => InvokableFactory::class,
             ExpenseReportRepository::class => ExpenseReportsFactory::class,
-            Visibility::class => VisibilityFactory::class,
+            ReportAccess::class => ReportAccessFactory::class,
+            AccessApi::class => AccessApiFactory::class,
             ListReports::class => ListReportsFactory::class,
             ReadReport::class => ReadReportFactory::class,
             FileReport::class => FileReportFactory::class,
