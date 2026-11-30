@@ -354,14 +354,34 @@ components:
           pattern: '^[A-Z]{3}$'
     Report:
       type: object
-      required: [id, employee, title, amount, currency, status, filed_at, updated_at, decided_by, decided_at]
+      description: >-
+        Each person is written twice: the id, which is what the API decides on, and the name Clavia holds for them
+        (remembered up to five minutes), for a page to show. A name is null when nobody could give one: a person
+        Clavia no longer knows, or a Clavia that did not answer. The report is never refused for want of a name.
+      required:
+        - id
+        - employee_id
+        - employee_name
+        - title
+        - amount
+        - currency
+        - status
+        - filed_at
+        - updated_at
+        - decided_by_id
+        - decided_by_name
+        - decided_at
       properties:
         id:
           type: string
           format: uuid
-        employee:
+        employee_id:
           type: string
           description: The `sub` of the employee the report belongs to, as Clavia issued it.
+        employee_name:
+          type: string
+          nullable: true
+          description: The employee's name at Clavia, null when nobody could give it.
         title:
           type: string
         amount:
@@ -377,10 +397,14 @@ components:
         updated_at:
           type: string
           format: date-time
-        decided_by:
+        decided_by_id:
           type: string
           nullable: true
           description: The `sub` of whoever approved or rejected it, null until then.
+        decided_by_name:
+          type: string
+          nullable: true
+          description: Their name at Clavia; null until then, or when nobody could give it.
         decided_at:
           type: string
           format: date-time

@@ -17,9 +17,11 @@ use Acme\Expenses\Adapter\Primary\Http\Handler\HealthHandler;
 use Acme\Expenses\Adapter\Primary\Http\Handler\MeHandler;
 use Acme\Expenses\Adapter\Primary\Http\Handler\NotFoundHandler;
 use Acme\Expenses\Adapter\Primary\Http\Middleware\ProblemErrors;
+use Acme\Expenses\Adapter\Primary\Http\Shared\ReportDocument;
 use Acme\Expenses\Adapter\Primary\Http\Shared\Responder;
 use Acme\Expenses\Application\Identity\ReadMe;
 use Acme\Expenses\Application\Port\ClaviaConfiguration;
+use Acme\Expenses\Application\Port\People;
 use Acme\Expenses\Application\Provisioning\Provision;
 use Acme\Expenses\Bootstrap\Container\AnyAccessTokenGuardFactory;
 use Acme\Expenses\Bootstrap\Container\CacheFactory;
@@ -32,6 +34,7 @@ use Acme\Expenses\Bootstrap\Container\LoggerFactory;
 use Acme\Expenses\Bootstrap\Container\ManagementClientFactory;
 use Acme\Expenses\Bootstrap\Container\MeHandlerFactory;
 use Acme\Expenses\Bootstrap\Container\NotFoundHandlerFactory;
+use Acme\Expenses\Bootstrap\Container\PeopleFactory;
 use Acme\Expenses\Bootstrap\Container\ProblemErrorsFactory;
 use Acme\Expenses\Bootstrap\Container\ProtectedResourceMetadataFactory;
 use Acme\Expenses\Bootstrap\Container\ProvisionCommandFactory;
@@ -39,6 +42,7 @@ use Acme\Expenses\Bootstrap\Container\ProvisionFactory;
 use Acme\Expenses\Bootstrap\Container\ProvisioningSettingsFactory;
 use Acme\Expenses\Bootstrap\Container\RedisFactory;
 use Acme\Expenses\Bootstrap\Container\ReplayCacheFactory;
+use Acme\Expenses\Bootstrap\Container\ReportDocumentFactory;
 use Acme\Expenses\Bootstrap\Container\ResponderFactory;
 use Acme\Expenses\Bootstrap\Container\SettingsFactory;
 use Acme\Expenses\Bootstrap\Container\VerifierFactory;
@@ -124,6 +128,8 @@ final class ConfigProvider
             ProtectedResourceMetadata::class => ProtectedResourceMetadataFactory::class,
             Guards::ANY_ACCESS_TOKEN => AnyAccessTokenGuardFactory::class,
             Responder::class => ResponderFactory::class,
+            People::class => PeopleFactory::class,
+            ReportDocument::class => ReportDocumentFactory::class,
             ProblemErrors::class => ProblemErrorsFactory::class,
             NotFoundHandler::class => NotFoundHandlerFactory::class,
             HealthHandler::class => HealthHandlerFactory::class,

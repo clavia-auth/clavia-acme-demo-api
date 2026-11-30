@@ -25,8 +25,11 @@ use Psr\Http\Server\RequestHandlerInterface;
 /** `PUT /v1/reports/{id}`: change a draft of one's own. */
 final readonly class ChangeReportHandler implements RequestHandlerInterface
 {
-    public function __construct(private ChangeReport $change, private Responder $responder)
-    {
+    public function __construct(
+        private ChangeReport $change,
+        private Responder $responder,
+        private ReportDocument $documents,
+    ) {
     }
 
     #[Override]
@@ -41,6 +44,6 @@ final readonly class ChangeReportHandler implements RequestHandlerInterface
             $body->text('currency'),
         );
 
-        return $this->responder->json(ReportDocument::of($report));
+        return $this->responder->json($this->documents->of($report));
     }
 }

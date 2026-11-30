@@ -22,6 +22,7 @@ final class ReportsTest extends AcceptanceTestCase
     public function testAnEmployeeFilesAReportAndFindsItInTheirList(): void
     {
         $this->employee(self::ALICE, 'alice');
+        $this->issuer->person('alice', 'Alice Martin');
 
         $filed = $this->post('/v1/reports', $this->bearer(self::ALICE), [
             'title' => 'Taxi to the airport',
@@ -32,8 +33,10 @@ final class ReportsTest extends AcceptanceTestCase
         self::assertSame(StatusCodeInterface::STATUS_CREATED, $filed->getStatusCode());
         $report = self::body($filed);
         self::assertSame('draft', $report['status']);
-        self::assertSame('alice', $report['employee']);
-        self::assertNull($report['decided_by']);
+        self::assertSame('alice', $report['employee_id']);
+        self::assertSame('Alice Martin', $report['employee_name']);
+        self::assertNull($report['decided_by_id']);
+        self::assertNull($report['decided_by_name']);
         self::assertSame('/v1/reports/' . self::text($report, 'id'), $filed->getHeaderLine('Location'));
 
         $listed = self::body($this->get('/v1/reports', $this->bearer(self::ALICE)));
@@ -109,6 +112,8 @@ final class ReportsTest extends AcceptanceTestCase
     {
         $this->employee(self::ALICE, 'alice');
         $this->manager(self::BOB, 'bob');
+        $this->issuer->person('alice', 'Alice Martin');
+        $this->issuer->person('bob', null, 'Bob', 'Durand');
         $id = $this->fileAs(self::ALICE);
 
         $tooEarly = $this->post('/v1/reports/' . $id . '/approve', $this->bearer(self::BOB));
@@ -120,7 +125,60 @@ final class ReportsTest extends AcceptanceTestCase
         self::assertSame(StatusCodeInterface::STATUS_OK, $approved->getStatusCode());
         $report = self::body($approved);
         self::assertSame('approved', $report['status']);
-        self::assertSame('bob', $report['decided_by']);
+        self::assertSame('alice', $report['employee_id']);
+        self::assertSame('Alice Martin', $report['employee_name']);
+        self::assertSame('bob', $report['decided_by_id']);
+        // No full name at Clavia: the given and family names it was made of.
+        self::assertSame('Bob Durand', $report['decided_by_name']);
+    }
+
+    public function testEachPersonIsAskedForOnceAndThenRemembered(): void
+    {
+        $this->employee(self::ALICE, 'alice');
+        $this->issuer->person('alice', 'Alice Martin');
+        $this->fileAs(self::ALICE);
+        $this->fileAs(self::ALICE);
+
+        $listed = self::body($this->get('/v1/reports', $this->bearer(self::ALICE)));
+
+        $items = $listed['items'];
+        self::assertIsArray($items);
+        self::assertCount(2, $items);
+        foreach ($items as $item) {
+            self::assertIsArray($item);
+            self::assertSame('Alice Martin', $item['employee_name']);
+        }
+        // Filing asked once; the second filing and the list read what was remembered.
+        self::assertCount(1, $this->issuer->lookups());
+    }
+
+    public function testSomebodyClaviaDoesNotKnowIsShownByIdAlone(): void
+    {
+        $this->employee(self::ALICE, 'alice');
+
+        $report = self::body($this->get('/v1/reports/' . $this->fileAs(self::ALICE), $this->bearer(self::ALICE)));
+
+        self::assertSame('alice', $report['employee_id']);
+        self::assertNull($report['employee_name']);
+    }
+
+    public function testAManagementApiThatRefusesLeavesTheNamesOutAndTheReportsIn(): void
+    {
+        $this->employee(self::ALICE, 'alice');
+        $this->issuer->person('alice', 'Alice Martin');
+        // The API's client was never granted read:users.
+        $this->issuer->managementRefusal = StatusCodeInterface::STATUS_FORBIDDEN;
+
+        $filed = $this->post('/v1/reports', $this->bearer(self::ALICE), [
+            'title' => 'Taxi to the airport',
+            'amount' => 4200,
+            'currency' => 'EUR',
+        ]);
+
+        self::assertSame(StatusCodeInterface::STATUS_CREATED, $filed->getStatusCode());
+        $report = self::body($filed);
+        self::assertSame('alice', $report['employee_id']);
+        self::assertNull($report['employee_name']);
     }
 
     public function testNobodyApprovesTheirOwn(): void

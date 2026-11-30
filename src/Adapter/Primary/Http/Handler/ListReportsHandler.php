@@ -23,8 +23,11 @@ use Psr\Http\Server\RequestHandlerInterface;
 /** `GET /v1/reports`: the reports this caller may see, newest first. */
 final readonly class ListReportsHandler implements RequestHandlerInterface
 {
-    public function __construct(private ListReports $list, private Responder $responder)
-    {
+    public function __construct(
+        private ListReports $list,
+        private Responder $responder,
+        private ReportDocument $documents,
+    ) {
     }
 
     #[Override]
@@ -32,6 +35,6 @@ final readonly class ListReportsHandler implements RequestHandlerInterface
     {
         $reports = ($this->list)(RequestCaller::of($request));
 
-        return $this->responder->json(['items' => ReportDocument::each($reports)]);
+        return $this->responder->json(['items' => $this->documents->each($reports)]);
     }
 }

@@ -24,8 +24,11 @@ use Psr\Http\Server\RequestHandlerInterface;
 /** `POST /v1/reports/{id}/submit`: hand one's own draft over for a decision. */
 final readonly class SubmitReportHandler implements RequestHandlerInterface
 {
-    public function __construct(private SubmitReport $submit, private Responder $responder)
-    {
+    public function __construct(
+        private SubmitReport $submit,
+        private Responder $responder,
+        private ReportDocument $documents,
+    ) {
     }
 
     #[Override]
@@ -33,6 +36,6 @@ final readonly class SubmitReportHandler implements RequestHandlerInterface
     {
         $report = ($this->submit)(RequestCaller::of($request), PathReportId::of($request));
 
-        return $this->responder->json(ReportDocument::of($report));
+        return $this->responder->json($this->documents->of($report));
     }
 }

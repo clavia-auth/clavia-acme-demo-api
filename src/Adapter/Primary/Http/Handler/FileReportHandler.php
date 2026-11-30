@@ -25,8 +25,11 @@ use Psr\Http\Server\RequestHandlerInterface;
 /** `POST /v1/reports`: file a draft of one's own. */
 final readonly class FileReportHandler implements RequestHandlerInterface
 {
-    public function __construct(private FileReport $file, private Responder $responder)
-    {
+    public function __construct(
+        private FileReport $file,
+        private Responder $responder,
+        private ReportDocument $documents,
+    ) {
     }
 
     #[Override]
@@ -41,7 +44,7 @@ final readonly class FileReportHandler implements RequestHandlerInterface
         );
 
         return $this->responder->json(
-            ReportDocument::of($report),
+            $this->documents->of($report),
             StatusCodeInterface::STATUS_CREATED,
         )->withHeader('Location', '/v1/reports/' . $report->id->value);
     }

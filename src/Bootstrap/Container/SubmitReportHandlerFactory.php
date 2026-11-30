@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace Acme\Expenses\Bootstrap\Container;
 
 use Acme\Expenses\Adapter\Primary\Http\Handler\SubmitReportHandler;
+use Acme\Expenses\Adapter\Primary\Http\Shared\ReportDocument;
 use Acme\Expenses\Adapter\Primary\Http\Shared\Responder;
 use Acme\Expenses\Application\Expenses\SubmitReport;
 use Psr\Container\ContainerInterface;
@@ -23,6 +24,7 @@ final class SubmitReportHandlerFactory
         return new SubmitReportHandler(
             Services::get($container, SubmitReport::class),
             Services::get($container, Responder::class),
+            Services::get($container, ReportDocument::class),
         );
     }
 }

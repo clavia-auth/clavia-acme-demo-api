@@ -70,8 +70,10 @@ abstract class AcceptanceTestCase extends TestCase
             'CLAVIA_API_URL' => self::AUDIENCE,
             'CLAVIA_API_CLIENT_ID' => self::API_CLIENT_ID,
             'CLAVIA_API_CLIENT_SECRET' => self::API_CLIENT_SECRET,
-            // Set here, not inherited: inside the stack the container's own (`relationships`) leaks in.
+            // Set here, not inherited: inside the stack the container's own (`relationships`, Clavia's URLs) leak in.
             'ACME_AUTHORIZATION' => 'scopes',
+            'CLAVIA_MANAGEMENT_URL' => FakeIssuer::MANAGEMENT,
+            'CLAVIA_MANAGEMENT_AUDIENCE' => FakeIssuer::MANAGEMENT_AUDIENCE,
         ]);
         $this->issuer = new FakeIssuer();
         $this->reports = new InMemoryExpenseReports();

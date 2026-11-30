@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 #
 # Give the API's own client what it can only be given from a shell at Clavia: its stake in the API, so
-# introspection answers, and the Authorization API's scopes, so it can ask for decisions and write relationships.
+# introspection answers, the Authorization API's scopes, so it can ask for decisions and write relationships, and
+# read:users on the Management API, so a report can show the names of the people beside their ids.
 #
 # Clavia answers an introspection call only about a token the caller has a stake in: one it was issued, or one for an
 # API it holds a grant on. The API's client was issued none of the tokens it receives, so without a grant every
@@ -66,3 +67,12 @@ docker exec "${container}" bin/clavia clients:grant "${client_id}" \
   --audience "${access}" \
   --scope "evaluate:access search:access write:relationships" \
   || echo "  (no Authorization API: this Clavia names no OpenFGA, and the demo will decide from the scopes)"
+
+# …and read:users on the Management API, and nothing else there: the API reads a person's name to show it beside
+# their id, and never changes anything at Clavia. Without it the reports are shown by id alone.
+management="${CLAVIA_MANAGEMENT_AUDIENCE:-https://management.clavia.test/api/v1/}"
+echo "Granting ${client_id} read:users on the Management API (${management})."
+docker exec "${container}" bin/clavia clients:grant "${client_id}" \
+  --audience "${management}" \
+  --scope "read:users" \
+  || echo "  (refused: the reports will show people by id)"

@@ -27,8 +27,11 @@ use Psr\Http\Server\RequestHandlerInterface;
  */
 abstract readonly class DecideReportHandler implements RequestHandlerInterface
 {
-    public function __construct(private DecideReport $decide, private Responder $responder)
-    {
+    public function __construct(
+        private DecideReport $decide,
+        private Responder $responder,
+        private ReportDocument $documents,
+    ) {
     }
 
     #[Override]
@@ -40,7 +43,7 @@ abstract readonly class DecideReportHandler implements RequestHandlerInterface
             $this->approves(),
         );
 
-        return $this->responder->json(ReportDocument::of($report));
+        return $this->responder->json($this->documents->of($report));
     }
 
     /** True to approve the report, false to reject it. */

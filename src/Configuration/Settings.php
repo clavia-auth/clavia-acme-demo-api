@@ -45,6 +45,12 @@ final readonly class Settings
          * where nothing asks it anything, which is every deployment deciding from the scopes alone.
          */
         public ?string $accessUrl,
+        /**
+         * The Management API (`https://management.{domain}/api/v1`) and its identifier, where the API's own client
+         * reads who a person is (`read:users`) to show their name. Null shows everybody by id.
+         */
+        public ?string $managementUrl,
+        public ?string $managementAudience,
         /** `scopes` (the token alone decides) or `relationships` (Clavia and OpenFGA decide). */
         public Authorization $authorization,
         public string $redisHost,
@@ -67,6 +73,10 @@ final readonly class Settings
             throw InvalidSettings::because('CLAVIA_API_CLIENT_ID and CLAVIA_API_CLIENT_SECRET', 'go together');
         }
 
+        $management = ($url = $read('CLAVIA_MANAGEMENT_URL')) === null
+            ? null
+            : self::url('CLAVIA_MANAGEMENT_URL', $url, $development);
+
         return new self(
             issuer: self::url('CLAVIA_ISSUER', $require('CLAVIA_ISSUER'), $development),
             apiAudience: self::url('CLAVIA_API_AUDIENCE', $require('CLAVIA_API_AUDIENCE'), $development),
@@ -77,6 +87,12 @@ final readonly class Settings
             accessUrl: ($access = $read('CLAVIA_ACCESS_URL')) === null
                 ? null
                 : self::url('CLAVIA_ACCESS_URL', $access, $development),
+            managementUrl: $management,
+            managementAudience: $management === null ? null : self::url(
+                'CLAVIA_MANAGEMENT_AUDIENCE',
+                $read('CLAVIA_MANAGEMENT_AUDIENCE') ?? $management . '/',
+                $development,
+            ),
             authorization: Authorization::of($read('ACME_AUTHORIZATION')),
             redisHost: $read('REDIS_HOST') ?? 'redis',
             redisPort: self::port('REDIS_PORT', $read('REDIS_PORT') ?? '6379'),

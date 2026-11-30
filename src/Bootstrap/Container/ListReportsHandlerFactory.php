@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace Acme\Expenses\Bootstrap\Container;
 
 use Acme\Expenses\Adapter\Primary\Http\Handler\ListReportsHandler;
+use Acme\Expenses\Adapter\Primary\Http\Shared\ReportDocument;
 use Acme\Expenses\Adapter\Primary\Http\Shared\Responder;
 use Acme\Expenses\Application\Expenses\ListReports;
 use Psr\Container\ContainerInterface;
@@ -23,6 +24,7 @@ final class ListReportsHandlerFactory
         return new ListReportsHandler(
             Services::get($container, ListReports::class),
             Services::get($container, Responder::class),
+            Services::get($container, ReportDocument::class),
         );
     }
 }

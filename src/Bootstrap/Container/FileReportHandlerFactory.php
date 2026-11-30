@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace Acme\Expenses\Bootstrap\Container;
 
 use Acme\Expenses\Adapter\Primary\Http\Handler\FileReportHandler;
+use Acme\Expenses\Adapter\Primary\Http\Shared\ReportDocument;
 use Acme\Expenses\Adapter\Primary\Http\Shared\Responder;
 use Acme\Expenses\Application\Expenses\FileReport;
 use Psr\Container\ContainerInterface;
@@ -23,6 +24,7 @@ final class FileReportHandlerFactory
         return new FileReportHandler(
             Services::get($container, FileReport::class),
             Services::get($container, Responder::class),
+            Services::get($container, ReportDocument::class),
         );
     }
 }

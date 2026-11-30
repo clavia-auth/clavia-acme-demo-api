@@ -86,10 +86,17 @@ its own access), so this is the one piece of the demo's configuration that canno
 one it was issued, or one for an API it holds a grant on. The API's client was issued none of the tokens it receives,
 so without a grant every answer is `active: false` and the API refuses each token with a 401.
 
-`bin/grant-introspection` (part of `make provision`, and `make grant` on its own) runs
+`bin/grant-client` (part of `make provision`, and `make grant` on its own) runs
 `bin/clavia clients:grant <the API's client> --audience https://api.acme.test` inside Clavia's own container, which it
 finds on the `clavia-edge` network; `CLAVIA_CONTAINER` names it when that guess is wrong. Run it again after a
 `make reset` in Clavia, which forgets the grant with everything else.
+
+It also grants the client **`read:users` on the Management API**, and nothing else there. A report answers with each
+person's id and their name at Clavia (`employee_id` and `employee_name`, `decided_by_id` and `decided_by_name`), so a
+page shows "Alice Martin" rather than a UUID; the API reads it with `GET /api/v1/users/{id}` and remembers it five
+minutes. It is the API's own client that asks, never the operator's machine client `acme:provision` runs as: the API
+serving requests holds no authority to change Clavia. Without the grant, or without `CLAVIA_MANAGEMENT_URL`, the
+names are null and the reports are shown by id — never refused.
 
 ## 5. Fine-grained authorization
 

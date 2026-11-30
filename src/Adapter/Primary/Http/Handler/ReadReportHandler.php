@@ -24,8 +24,11 @@ use Psr\Http\Server\RequestHandlerInterface;
 /** `GET /v1/reports/{id}`: one report, if this caller may see it. */
 final readonly class ReadReportHandler implements RequestHandlerInterface
 {
-    public function __construct(private ReadReport $read, private Responder $responder)
-    {
+    public function __construct(
+        private ReadReport $read,
+        private Responder $responder,
+        private ReportDocument $documents,
+    ) {
     }
 
     #[Override]
@@ -33,6 +36,6 @@ final readonly class ReadReportHandler implements RequestHandlerInterface
     {
         $report = ($this->read)(RequestCaller::of($request), PathReportId::of($request));
 
-        return $this->responder->json(ReportDocument::of($report));
+        return $this->responder->json($this->documents->of($report));
     }
 }
