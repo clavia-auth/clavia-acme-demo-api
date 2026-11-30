@@ -189,6 +189,7 @@ final readonly class ManagementClaviaConfiguration implements ClaviaConfiguratio
         // out. It is replaced whole, and needs update:users_app_metadata beside update:users. An empty one is
         // sent as an object, since PHP's empty array is a JSON array and the contract asks for `{}`.
         $metadata = $user->team === null ? new stdClass() : ['team' => $user->team];
+        /** @psalm-suppress InvalidArgument an empty one is `{}`, which the client types as an array */
         $users->update($id, ['app_metadata' => $metadata]);
         // update:roles, not update:users: handing out roles is the authority this run is about.
         $users->setRoles($id, ['role_ids' => $roleIds]);

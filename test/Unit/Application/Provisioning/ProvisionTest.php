@@ -23,6 +23,7 @@ use Acme\Expenses\Test\Support\Fake\FakeClaviaConfiguration;
 use Acme\Expenses\Test\Support\Fake\InMemoryRelationships;
 use Override;
 use PHPUnit\Framework\TestCase;
+use stdClass;
 
 use function array_map;
 use function print_r;
@@ -190,8 +191,17 @@ final class ProvisionTest extends TestCase
         return AcmeBlueprint::forHosts(
             'https://api.acme.test',
             'https://app.acme.test',
-            new AuthorizationBlueprint((object) ['schema_version' => '1.1']),
+            new AuthorizationBlueprint(self::aModel()),
         );
+    }
+
+    /** Any model: what is in it is Clavia's and OpenFGA's to check, never this one's. */
+    private static function aModel(): stdClass
+    {
+        $model = new stdClass();
+        $model->schema_version = '1.1';
+
+        return $model;
     }
 
     /**

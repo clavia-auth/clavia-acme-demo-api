@@ -58,7 +58,7 @@ final class AuthorizationModelTest extends TestCase
 
         // PHP's empty array is a JSON array, and a model is full of `{"this": {}}`: read as arrays and sent back,
         // it becomes `"this": []`, which OpenFGA refuses. This says the blueprint keeps objects objects.
-        self::assertStringContainsString('"this":{}', (string) json_encode($model, JSON_THROW_ON_ERROR));
+        self::assertStringContainsString('"this":{}', json_encode($model, JSON_THROW_ON_ERROR));
     }
 
     public function testItIsASchemaOnePointOneModelDeclaringTheTypesTheDemoUses(): void
