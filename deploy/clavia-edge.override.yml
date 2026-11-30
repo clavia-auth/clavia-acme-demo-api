@@ -1,0 +1,24 @@
+# Put Clavia's own Caddy and PHP on the demo's shared network. Use it from the Clavia checkout, once, with its
+# compose file (nothing in the Clavia repository changes):
+#
+#   docker compose -f docker-compose.yml -f ../clavia-acme-demo-api/deploy/clavia-edge.override.yml up -d caddy php
+#
+# Then the demo's PHP container reaches https://auth.<root domain> over the network, with no host gateway, and
+# Clavia's containers reach https://app.acme.test (back-channel logout). Clavia's host ports are unaffected.
+services:
+  caddy:
+    networks:
+      clavia-net: {}
+      acme-edge:
+        aliases:
+          - auth.${CLAVIA_ROOT_DOMAIN:-clavia.test}
+          - management.${CLAVIA_ROOT_DOMAIN:-clavia.test}
+  php:
+    networks:
+      clavia-net: {}
+      acme-edge: {}
+
+networks:
+  acme-edge:
+    external: true
+    name: acme-edge

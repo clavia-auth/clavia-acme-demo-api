@@ -13,7 +13,7 @@ api.acme.test {
 	header Cache-Control "no-store"
 
 	# index.php is the only script that runs.
-	php_fastcgi php:9000 {
+	php_fastcgi acme-php:9000 {
 		root /srv/acme-api/public
 		try_files /index.php
 		index index.php

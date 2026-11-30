@@ -1,8 +1,15 @@
 # The demo API on one host: Caddy (TLS, both hostnames), PHP-FPM and Redis.
 # Caddy binds ${ACME_BIND_ADDRESS}:443, 127.0.0.2 by default so it does not collide with Clavia's own Caddy on
 # 127.0.0.1 (./setup.sh prints the hosts line and, on macOS, the loopback alias).
+# Clavia and the demo meet on one external network, `acme-edge` (./setup.sh creates it). Service names carry the
+# `acme-` prefix because Clavia's own `php` and `caddy` join that network too.
+networks:
+  acme-edge:
+    external: true
+    name: acme-edge
+
 services:
-  php:
+  acme-php:
     build: docker/php
     working_dir: /srv/acme-api
     volumes:
@@ -16,16 +23,15 @@ services:
       CLAVIA_API_CLIENT_SECRET: ${CLAVIA_API_CLIENT_SECRET:-}
       CLAVIA_CA_BUNDLE: ${CLAVIA_CA_BUNDLE:-/srv/acme-api/certs/rootCA.pem}
       REDIS_HOST: redis
-    extra_hosts:
-      # The issuer's name resolves to the host's loopback alias Clavia's Caddy listens on.
-      - "auth.clavia.test:host-gateway"
+    # The issuer's name resolves on acme-edge, to Clavia's Caddy (deploy/clavia-edge.override.yml).
+    networks: [default, acme-edge]
     depends_on: [redis]
 
   redis:
     image: redis:7-alpine
     command: ["redis-server", "--save", "", "--appendonly", "no"]
 
-  caddy:
+  acme-caddy:
     image: caddy:2
     ports:
       - "${ACME_BIND_ADDRESS:-127.0.0.2}:443:443"
@@ -37,4 +43,9 @@ services:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./public:/srv/acme-api/public:ro
       - ./certs:/certs:ro
-    depends_on: [php]
+    networks:
+      default: {}
+      acme-edge:
+        # So Clavia can reach the application's back-channel logout URI from its own containers.
+        aliases: [app.acme.test, api.acme.test]
+    depends_on: [acme-php]
