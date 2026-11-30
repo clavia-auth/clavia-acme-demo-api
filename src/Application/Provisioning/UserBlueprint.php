@@ -6,6 +6,7 @@
  * @license   BSD-3-Clause — see the LICENSE file distributed with this source code.
  * @copyright Copyright (c) 2026 Phayne Limited. (https://phayne.io)
  */
+
 declare(strict_types=1);
 
 namespace Acme\Expenses\Application\Provisioning;

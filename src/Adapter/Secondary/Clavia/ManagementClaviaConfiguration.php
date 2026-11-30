@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace Acme\Expenses\Adapter\Secondary\Clavia;
 
 use Acme\Expenses\Application\Port\ClaviaConfiguration;
+use Acme\Expenses\Application\Provisioning\AcmeBlueprint;
 use Acme\Expenses\Application\Provisioning\ApiBlueprint;
 use Acme\Expenses\Application\Provisioning\ClientBlueprint;
 use Acme\Expenses\Application\Provisioning\ClientKind;
@@ -19,7 +20,6 @@ use Acme\Expenses\Application\Provisioning\Outcome;
 use Acme\Expenses\Application\Provisioning\Provisioned;
 use Acme\Expenses\Application\Provisioning\Resource;
 use Acme\Expenses\Application\Provisioning\RoleBlueprint;
-use Acme\Expenses\Application\Provisioning\AcmeBlueprint;
 use Acme\Expenses\Application\Provisioning\UserBlueprint;
 use Clavia\Sdk\Management\ManagementClient;
 use Override;
