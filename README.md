@@ -18,9 +18,9 @@ defines this API, its roles and both clients at Clavia. Expense reports, OpenFGA
 
 1. A running Clavia with the Management API registered, and its administrator's machine client (the credentials of a
    client allowed to manage: `CLAVIA_MANAGEMENT_CLIENT_ID`, `CLAVIA_MANAGEMENT_CLIENT_SECRET`).
-2. `./setup.sh` (mkcert certificates, the shared `acme-edge` network), then do what it prints: the `/etc/hosts` lines, and
-   putting Clavia's Caddy and PHP on that network with `deploy/clavia-edge.override.yml`. Both stacks publish port 443,
-   Clavia on `127.0.0.1` (pin `CLAVIA_HTTPS_PORT=127.0.0.1:443` in its `.env`) and the demo on `127.0.0.2`.
+2. `./setup.sh` (mkcert certificates), then do what it prints: the `/etc/hosts` lines. Clavia must be up first
+   (`make up` in its checkout): it binds `127.0.0.1:443` and creates the `clavia-edge` network the demo joins, where
+   Clavia's Caddy answers to `auth.clavia.test` and `management.clavia.test`. The demo binds `127.0.0.2:443`.
 3. `docker compose up -d --build`, `docker compose exec acme-php composer install`.
 4. `docker compose exec acme-php bin/acme acme:provision`: client ids and secrets land in `var/credentials.env`.
 5. Put the API's id and secret in `.env` (`CLAVIA_API_CLIENT_ID`, `CLAVIA_API_CLIENT_SECRET`), restart `acme-php`, and fill the
