@@ -11,8 +11,9 @@ declare(strict_types=1);
 
 namespace Acme\Expenses\Bootstrap\Container;
 
+use Laminas\ServiceManager\Exception\ServiceNotCreatedException;
+use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\ContainerInterface;
-use RuntimeException;
 
 use function get_debug_type;
 use function sprintf;
@@ -25,14 +26,23 @@ final class Services
 {
     /**
      * @template T of object
+     * @param ContainerInterface $container
      * @param class-string<T> $id
      * @return T
+     * @throws ContainerExceptionInterface
      */
     public static function get(ContainerInterface $container, string $id): object
     {
-        $service = $container->get($id);
+        try {
+            /** @var object $service */
+            $service = $container->get($id);
+        } catch (ContainerExceptionInterface $failure) {
+            // Chained, so a factory's own reason (a missing setting, say) is still in the log.
+            throw new ServiceNotCreatedException(sprintf("Service '%s' could not be made.", $id), 0, $failure);
+        }
+
         if (!$service instanceof $id) {
-            throw new RuntimeException(
+            throw new ServiceNotCreatedException(
                 sprintf('Service %s is a %s, not what it is registered for.', $id, get_debug_type($service)),
             );
         }

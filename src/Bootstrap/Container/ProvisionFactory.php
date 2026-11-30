@@ -15,6 +15,7 @@ use Acme\Expenses\Adapter\Secondary\Authorization\AccessApi;
 use Acme\Expenses\Application\Port\ClaviaConfiguration;
 use Acme\Expenses\Application\Provisioning\Provision;
 use Acme\Expenses\Configuration\Settings;
+use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\ContainerInterface;
 
 /**
@@ -25,6 +26,9 @@ use Psr\Container\ContainerInterface;
  */
 final class ProvisionFactory
 {
+    /**
+     * @throws ContainerExceptionInterface
+     */
     public function __invoke(ContainerInterface $container): Provision
     {
         $settings = Services::get($container, Settings::class);
