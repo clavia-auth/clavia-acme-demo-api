@@ -29,6 +29,9 @@ defines this API, its roles and both clients at Clavia. Expense reports, OpenFGA
    `bob@acme.test` (manager), `carol@acme.test` (finance), `charlie@acme.test` (admin).
 4. Put the API's id and secret in `.env` (`CLAVIA_API_CLIENT_ID`, `CLAVIA_API_CLIENT_SECRET`), run `make up` again, and
    fill the app's `.env.local` from the same file.
+5. Grant the API's client its stake in the API, from the Clavia checkout (a grant is written from the shell only):
+   `docker compose exec php bin/clavia clients:grant <CLAVIA_API_CLIENT_ID> --audience https://api.acme.test`.
+   Without it Clavia answers every introspection `active: false` and the API refuses each token with a 401.
 
 `make check` runs the checks in the container; the other targets are in the Makefile.
 

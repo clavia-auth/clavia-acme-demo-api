@@ -79,7 +79,9 @@ the authorization slice speaks for the API at the Authorization API (`/access/v1
 `CLAVIA_API_CLIENT_ID` and `CLAVIA_API_CLIENT_SECRET`.
 
 A client's **grants** on an API are written from the shell only, never by an endpoint (otherwise a caller could widen
-its own access): `bin/clavia clients:grant …` on the Clavia host.
+its own access): `bin/clavia clients:grant <client id> --audience https://api.acme.test` on the Clavia host. **The
+API's client needs one**: introspection only answers about a token for an API the caller holds a grant on, so without it
+every token is `active: false` and the API refuses it (401). `acme:provision` cannot make it, for that reason.
 
 ## 5. What the application asks for
 
