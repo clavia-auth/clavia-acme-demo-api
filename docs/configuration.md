@@ -68,8 +68,9 @@ A confidential client, because the Next.js server holds its secret: a backend fo
 | `is_first_party` | `true` | Ours. Only a first-party client may ever be skipped at the consent screen; a third-party one never reaches a system API. |
 
 The secret is shown **once**, in the answer to the creation. `acme:provision` writes it to `var/app.env` (mode 600,
-one file per client so neither holds the other's secret) and never prints it; `--rotate-secrets` makes a new one. Management API: `POST /api/v1/clients`
-(`create:clients`), `POST /api/v1/clients/{id}/rotate-secret` (`update:clients`).
+one file per client so neither holds the other's secret) and never prints it; `--rotate-secrets` makes a new one.
+Management API: `POST /api/v1/clients` (`create:clients`), `POST /api/v1/clients/{id}/rotate-secret`
+(`update:clients`).
 
 ## 4. The machine client: Acme Expenses API
 
