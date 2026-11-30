@@ -17,7 +17,7 @@ use Redis;
 use Symfony\Component\Cache\Adapter\RedisAdapter;
 use Symfony\Component\Cache\Psr16Cache;
 
-/** The PSR-16 cache every process shares: the issuer's discovery document and keys are fetched once, not per request. */
+/** The PSR-16 cache every process shares: the issuer's discovery document and keys are fetched once. */
 final class CacheFactory
 {
     public function __invoke(ContainerInterface $container): CacheInterface
