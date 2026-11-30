@@ -16,15 +16,17 @@ defines this API, its roles and both clients at Clavia. Expense reports, OpenFGA
 
 ## Run it locally (https)
 
-1. A running Clavia with the Management API registered, and its administrator's machine client (the credentials of a
-   client allowed to manage: `CLAVIA_MANAGEMENT_CLIENT_ID`, `CLAVIA_MANAGEMENT_CLIENT_SECRET`).
-2. `./setup.sh` (mkcert certificates), then do what it prints: the `/etc/hosts` lines. Clavia must be up first
-   (`make up` in its checkout): it binds `127.0.0.1:443` and creates the `clavia-edge` network the demo joins, where
-   Clavia's Caddy answers to `auth.clavia.test` and `management.clavia.test`. The demo binds `127.0.0.2:443`.
-3. `docker compose up -d --build`, `docker compose exec acme-php composer install`.
-4. `docker compose exec acme-php bin/acme acme:provision`: client ids and secrets land in `var/credentials.env`.
-5. Put the API's id and secret in `.env` (`CLAVIA_API_CLIENT_ID`, `CLAVIA_API_CLIENT_SECRET`), restart `acme-php`, and fill the
-   app's `.env.local` from the same file.
+1. A running Clavia (`make up install migrate seed` in its checkout: it creates the `clavia-edge` network this stack
+   joins). `make seed` prints the administrator machine client: put its id and secret in `.env`
+   (`cp .env.example .env`, `CLAVIA_MANAGEMENT_CLIENT_ID`, `CLAVIA_MANAGEMENT_CLIENT_SECRET`).
+2. `make setup`: mkcert certificates, the `/etc/hosts` line (`127.0.0.2 app.acme.test api.acme.test`) and, on macOS, the
+   loopback alias, with sudo. Clavia binds `127.0.0.1:443`, the demo `127.0.0.2:443`.
+3. `make up install provision`: containers, dependencies, then Clavia configured for the demo; client ids and secrets
+   land in `var/credentials.env`.
+4. Put the API's id and secret in `.env` (`CLAVIA_API_CLIENT_ID`, `CLAVIA_API_CLIENT_SECRET`), run `make up` again, and
+   fill the app's `.env.local` from the same file.
+
+`make check` runs the checks in the container (`make help`-style list: see the Makefile).
 
 `composer check` runs PHPCS (PSR-12, 120 columns), Psalm level 1, deptrac and PHPUnit; CI runs it on PHP 8.5.
 
