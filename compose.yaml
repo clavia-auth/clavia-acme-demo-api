@@ -21,6 +21,12 @@ services:
       CLAVIA_API_CLIENT_ID: ${CLAVIA_API_CLIENT_ID:-}
       CLAVIA_API_CLIENT_SECRET: ${CLAVIA_API_CLIENT_SECRET:-}
       CLAVIA_CA_BUNDLE: ${CLAVIA_CA_BUNDLE:-/srv/acme-api/certs/rootCA.pem}
+      # For `bin/acme acme:provision` only: the Management API and the machine client allowed to configure Clavia.
+      CLAVIA_MANAGEMENT_URL: ${CLAVIA_MANAGEMENT_URL:-https://management.clavia.test}
+      CLAVIA_MANAGEMENT_AUDIENCE: ${CLAVIA_MANAGEMENT_AUDIENCE:-https://management.clavia.test/api/v1/}
+      CLAVIA_MANAGEMENT_CLIENT_ID: ${CLAVIA_MANAGEMENT_CLIENT_ID:-}
+      CLAVIA_MANAGEMENT_CLIENT_SECRET: ${CLAVIA_MANAGEMENT_CLIENT_SECRET:-}
+      ACME_APP_URL: ${ACME_APP_URL:-https://app.acme.test}
       REDIS_HOST: redis
     # The issuer's name resolves on clavia-edge, to Clavia's Caddy.
     networks: [default, clavia-edge]
