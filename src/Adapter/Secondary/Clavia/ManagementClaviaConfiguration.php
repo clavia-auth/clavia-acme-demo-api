@@ -134,12 +134,12 @@ final readonly class ManagementClaviaConfiguration implements ClaviaConfiguratio
             return new Provisioned(
                 Resource::Client,
                 $client->name,
-                self::string($created, 'id'),
+                self::string($created, 'client_id'),
                 Outcome::Created,
                 self::string($created, 'client_secret'),
             );
         }
-        $id = self::string($existing, 'id');
+        $id = self::string($existing, 'client_id');
         $clients->update($id, $state);
         $secret = $rotateSecret ? self::string($clients->rotateSecret($id), 'client_secret') : null;
 
