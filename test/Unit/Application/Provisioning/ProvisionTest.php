@@ -17,6 +17,8 @@ use Acme\Expenses\Application\Provisioning\AuthorizationBlueprint;
 use Acme\Expenses\Application\Provisioning\Blueprint;
 use Acme\Expenses\Application\Provisioning\Outcome;
 use Acme\Expenses\Application\Provisioning\Provision;
+use Acme\Expenses\Application\Provisioning\Provisioned;
+use Acme\Expenses\Application\Provisioning\Resource;
 use Acme\Expenses\Test\Support\Fake\FakeClaviaConfiguration;
 use Acme\Expenses\Test\Support\Fake\InMemoryRelationships;
 use Override;
@@ -192,15 +194,21 @@ final class ProvisionTest extends TestCase
         );
     }
 
-    /** @param list<\Acme\Expenses\Application\Provisioning\Provisioned> $items */
+    /**
+     * How the run left the relationships: the last thing it says about authorization, which is the relationships
+     * themselves when it got that far and the model when it did not.
+     *
+     * @param list<Provisioned> $items
+     */
     private function authorizationOf(array $items): Outcome
     {
+        $outcome = null;
         foreach ($items as $item) {
-            if ($item->name === 'relationships' || $item->name === 'the model (no engine)') {
-                return $item->outcome;
+            if ($item->resource === Resource::Authorization) {
+                $outcome = $item->outcome;
             }
         }
 
-        self::fail('The report says nothing about the relationships.');
+        return $outcome ?? self::fail('The report says nothing about authorization.');
     }
 }
