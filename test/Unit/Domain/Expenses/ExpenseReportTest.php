@@ -117,8 +117,7 @@ final class ExpenseReportTest extends TestCase
 
         foreach ($decided as $status => $report) {
             try {
-                $report->discard();
-                self::fail('A ' . $status . ' report let go of itself.');
+                self::fail('A ' . $status . ' report let go of ' . $report->discard()->value . '.');
             } catch (InvalidTransition $refused) {
                 self::assertStringContainsString($status, $refused->getMessage());
             }
