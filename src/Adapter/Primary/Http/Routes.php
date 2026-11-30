@@ -13,6 +13,7 @@ namespace Acme\Expenses\Adapter\Primary\Http;
 
 use Acme\Expenses\Adapter\Primary\Http\Handler\ApproveReportHandler;
 use Acme\Expenses\Adapter\Primary\Http\Handler\ChangeReportHandler;
+use Acme\Expenses\Adapter\Primary\Http\Handler\DeleteReportHandler;
 use Acme\Expenses\Adapter\Primary\Http\Handler\FileReportHandler;
 use Acme\Expenses\Adapter\Primary\Http\Handler\HealthHandler;
 use Acme\Expenses\Adapter\Primary\Http\Handler\ListReportsHandler;
@@ -84,6 +85,13 @@ final class Routes
                 'path' => '/v1/reports/{id}',
                 'name' => 'reports.change',
                 'handler' => ChangeReportHandler::class,
+                'guard' => Guards::WRITE_EXPENSES,
+            ],
+            [
+                'method' => RequestMethodInterface::METHOD_DELETE,
+                'path' => '/v1/reports/{id}',
+                'name' => 'reports.delete',
+                'handler' => DeleteReportHandler::class,
                 'guard' => Guards::WRITE_EXPENSES,
             ],
             [

@@ -133,6 +133,14 @@ final readonly class RelationshipReportAccess implements ReportAccess
         $this->relationships->write($writes);
     }
 
+    #[Override]
+    public function recordDeleted(ExpenseReport $report): void
+    {
+        // Everything written on the report goes with it. A relationship naming a report that no longer exists
+        // grants nothing, but it is still a record of somebody's team and nobody's business to keep.
+        $this->relationships->forget(AcmeBlueprint::REPORT, $report->id->value);
+    }
+
     /** @param array<string, mixed> $context */
     private function may(Caller $caller, string $action, ExpenseReport $report, array $context = []): bool
     {

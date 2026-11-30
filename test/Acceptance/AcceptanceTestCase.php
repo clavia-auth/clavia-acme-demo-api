@@ -134,6 +134,12 @@ abstract class AcceptanceTestCase extends TestCase
         return $this->send('PUT', $path, $headers, $json);
     }
 
+    /** @param array<string, string> $headers */
+    protected function delete(string $path, array $headers = []): ResponseInterface
+    {
+        return $this->send('DELETE', $path, $headers, null);
+    }
+
     /**
      * @param array<string, string> $headers
      * @param array<string, mixed>|null $json

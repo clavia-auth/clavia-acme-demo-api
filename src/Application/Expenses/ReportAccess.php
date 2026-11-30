@@ -52,4 +52,7 @@ interface ReportAccess
 
     /** Record a newly filed report, so that later questions about it can be answered. */
     public function recordFiled(ExpenseReport $report, Caller $filedBy): void;
+
+    /** Forget a deleted report: what was recorded of it answers no question any more. */
+    public function recordDeleted(ExpenseReport $report): void;
 }

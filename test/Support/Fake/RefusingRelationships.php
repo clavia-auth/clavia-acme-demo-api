@@ -25,6 +25,12 @@ final class RefusingRelationships implements Relationships
     }
 
     #[Override]
+    public function forget(string $resourceType, string $resourceId): void
+    {
+        throw NoDecision::fromTheEngine();
+    }
+
+    #[Override]
     public function of(string $resourceType, string $resourceId): array
     {
         throw NoDecision::fromTheEngine();

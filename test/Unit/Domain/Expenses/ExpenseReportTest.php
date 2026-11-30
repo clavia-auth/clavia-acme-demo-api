@@ -102,6 +102,28 @@ final class ExpenseReportTest extends TestCase
         self::assertSame(ReportStatus::Draft, $changed->status);
     }
 
+    public function testADraftLetsGoOfItselfAndNothingElseDoes(): void
+    {
+        $draft = $this->draft();
+
+        self::assertSame($draft->id, $draft->discard(), 'The id to forget comes from the report itself.');
+
+        foreach ([
+            'submitted' => $draft->submit($this->at('2026-03-04T10:00:00Z')),
+            'approved' => $draft->submit($this->at('2026-03-04T10:00:00Z'))
+                ->approve(self::MANAGER, $this->at('2026-03-04T11:00:00Z')),
+            'rejected' => $draft->submit($this->at('2026-03-04T10:00:00Z'))
+                ->reject(self::MANAGER, $this->at('2026-03-04T11:00:00Z')),
+        ] as $status => $report) {
+            try {
+                $report->discard();
+                self::fail('A ' . $status . ' report let go of itself.');
+            } catch (InvalidTransition $refused) {
+                self::assertStringContainsString($status, $refused->getMessage());
+            }
+        }
+    }
+
     private function draft(string $title = 'Taxi to the airport'): ExpenseReport
     {
         return ExpenseReport::file(

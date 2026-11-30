@@ -28,6 +28,14 @@ interface Relationships
     public function write(array $relationships): void;
 
     /**
+     * Forget every relationship written on one resource, whatever it stands in: what was written about a report
+     * has no business outliving the report. Nothing written about it is no error.
+     *
+     * @throws NoDecision when they could not be forgotten.
+     */
+    public function forget(string $resourceType, string $resourceId): void;
+
+    /**
      * The relationships written on one resource, as written: nothing worked out through other relations.
      *
      * @return list<Relationship>

@@ -18,6 +18,7 @@ final class ReportsTest extends AcceptanceTestCase
 {
     private const string ALICE = 'alice-token';
     private const string BOB = 'bob-token';
+    private const string DAVE = 'dave-token';
 
     public function testAnEmployeeFilesAReportAndFindsItInTheirList(): void
     {
@@ -130,6 +131,56 @@ final class ReportsTest extends AcceptanceTestCase
         self::assertSame('bob', $report['decided_by_id']);
         // No full name at Clavia: the given and family names it was made of.
         self::assertSame('Bob Durand', $report['decided_by_name']);
+    }
+
+    public function testADraftIsThrownAwayAndASubmittedReportIsNot(): void
+    {
+        $this->employee(self::ALICE, 'alice');
+        $kept = $this->fileAs(self::ALICE);
+        $thrownAway = $this->fileAs(self::ALICE);
+
+        $gone = $this->delete('/v1/reports/' . $thrownAway, $this->bearer(self::ALICE));
+
+        self::assertSame(StatusCodeInterface::STATUS_NO_CONTENT, $gone->getStatusCode());
+        self::assertSame('', (string) $gone->getBody());
+        self::assertSame('', $gone->getHeaderLine('Content-Type'), 'Nothing is said, so nothing describes it.');
+        self::assertSame(
+            StatusCodeInterface::STATUS_NOT_FOUND,
+            $this->get('/v1/reports/' . $thrownAway, $this->bearer(self::ALICE))->getStatusCode(),
+        );
+
+        // Submitted, it is a record somebody has been asked to act on: the employee cannot erase it.
+        $this->post('/v1/reports/' . $kept . '/submit', $this->bearer(self::ALICE));
+        $refused = $this->delete('/v1/reports/' . $kept, $this->bearer(self::ALICE));
+
+        self::assertSame(StatusCodeInterface::STATUS_CONFLICT, $refused->getStatusCode());
+        self::assertSame(
+            StatusCodeInterface::STATUS_OK,
+            $this->get('/v1/reports/' . $kept, $this->bearer(self::ALICE))->getStatusCode(),
+        );
+    }
+
+    public function testNobodyThrowsAwaySomebodyElsesDraft(): void
+    {
+        $this->employee(self::ALICE, 'alice');
+        $this->employee(self::DAVE, 'dave');
+        $this->manager(self::BOB, 'bob');
+        $id = $this->fileAs(self::ALICE);
+
+        // Dave cannot see it, so he is not told it exists; Bob can see everybody's, and it is still not his.
+        self::assertSame(
+            StatusCodeInterface::STATUS_NOT_FOUND,
+            $this->delete('/v1/reports/' . $id, $this->bearer(self::DAVE))->getStatusCode(),
+        );
+        self::assertSame(
+            StatusCodeInterface::STATUS_FORBIDDEN,
+            $this->delete('/v1/reports/' . $id, $this->bearer(self::BOB))->getStatusCode(),
+        );
+
+        self::assertSame(
+            StatusCodeInterface::STATUS_OK,
+            $this->get('/v1/reports/' . $id, $this->bearer(self::ALICE))->getStatusCode(),
+        );
     }
 
     public function testEachPersonIsAskedForOnceAndThenRemembered(): void

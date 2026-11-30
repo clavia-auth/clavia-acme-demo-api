@@ -22,6 +22,9 @@ interface ExpenseReportRepository
 
     public function find(ReportId $id): ?ExpenseReport;
 
+    /** Forget a report. Already forgotten is no error: the caller wanted it gone, and it is. */
+    public function delete(ReportId $id): void;
+
     /** @return list<ExpenseReport> the employee's own, newest first */
     public function ofEmployee(string $employee): array;
 

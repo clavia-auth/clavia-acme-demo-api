@@ -80,4 +80,10 @@ final readonly class ScopeReportAccess implements ReportAccess
     {
         // Nothing to record: these answers are worked out from the token, every time.
     }
+
+    #[Override]
+    public function recordDeleted(ExpenseReport $report): void
+    {
+        // Nothing was recorded, so there is nothing to forget.
+    }
 }

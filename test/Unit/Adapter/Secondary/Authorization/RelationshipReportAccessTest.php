@@ -79,6 +79,18 @@ final class RelationshipReportAccessTest extends TestCase
         self::assertCount(2, $this->relationships->of(AcmeBlueprint::REPORT, $this->report->id->value));
     }
 
+    public function testThrowingAReportAwayForgetsEverythingWrittenOnIt(): void
+    {
+        $this->access->recordFiled($this->report, $this->person(self::ALICE, AcmeBlueprint::FIELD));
+        $other = $this->filed('other-report');
+        $this->access->recordFiled($other, $this->person(self::BOB, AcmeBlueprint::FIELD));
+
+        $this->access->recordDeleted($this->report);
+
+        self::assertSame([], $this->relationships->of(AcmeBlueprint::REPORT, $this->report->id->value));
+        self::assertCount(3, $this->relationships->of(AcmeBlueprint::REPORT, $other->id->value), "Nobody else's.");
+    }
+
     public function testAReportNobodyMayViewIsMissing(): void
     {
         $this->expectException(ReportNotFound::class);
@@ -139,6 +151,22 @@ final class RelationshipReportAccessTest extends TestCase
         $this->expectException(ReportNotFound::class);
 
         $this->access->one(Caller::application('acme-expenses', ['read:expenses']), $this->report->id);
+    }
+
+    /** Another report of somebody else's, filed and recorded, to show that only one is forgotten. */
+    private function filed(string $title): ExpenseReport
+    {
+        $report = ExpenseReport::file(
+            // Another seed, or it would be the same identifier as the report under test.
+            ReportId::generate(new SeededRandom(7)),
+            self::BOB,
+            $title,
+            Money::of(1500, 'EUR'),
+            new DateTimeImmutable('2026-03-05T09:00:00Z'),
+        );
+        $this->reports->save($report);
+
+        return $report;
     }
 
     private function person(string $subject, ?string $team): Caller

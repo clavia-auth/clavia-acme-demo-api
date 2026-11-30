@@ -25,6 +25,7 @@ use Override;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
+use function count;
 use function is_array;
 use function is_bool;
 use function is_string;
@@ -47,6 +48,9 @@ final readonly class AccessApi implements Decisions, Relationships
 {
     /** How many pages of a search to follow before calling it a question that was too broad. */
     private const int PAGES = 20;
+
+    /** What the Authorization API takes in one write (clavia's docs/openapi/authorization-api.yaml). */
+    private const int BATCH = 100;
 
     public function __construct(
         private ClientCredentials $credentials,
@@ -139,6 +143,24 @@ final readonly class AccessApi implements Decisions, Relationships
             $writes[] = self::asJson($relationship);
         }
         $this->send('/v1/relationships', ['writes' => $writes]);
+    }
+
+    #[Override]
+    public function forget(string $resourceType, string $resourceId): void
+    {
+        // What was written on the resource is what there is to forget, read back rather than guessed: a report
+        // whose team changed hands still goes in one piece. At most a hundred go in a write.
+        $deletes = [];
+        foreach ($this->of($resourceType, $resourceId) as $relationship) {
+            $deletes[] = self::asJson($relationship);
+            if (count($deletes) === self::BATCH) {
+                $this->send('/v1/relationships', ['deletes' => $deletes]);
+                $deletes = [];
+            }
+        }
+        if ($deletes !== []) {
+            $this->send('/v1/relationships', ['deletes' => $deletes]);
+        }
     }
 
     /** @return array<string, mixed> one relationship, in the Authorization API's shape. */

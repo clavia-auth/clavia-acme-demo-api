@@ -38,6 +38,12 @@ final class InMemoryExpenseReports implements ExpenseReportRepository
     }
 
     #[Override]
+    public function delete(ReportId $id): void
+    {
+        unset($this->reports[$id->value]);
+    }
+
+    #[Override]
     public function ofEmployee(string $employee): array
     {
         $theirs = [];

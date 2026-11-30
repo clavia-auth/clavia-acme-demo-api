@@ -6,9 +6,9 @@ checked by deptrac) on [`clavia-auth/clavia-php`](https://github.com/clavia-auth
 [clavia-acme-demo-app](https://github.com/clavia-auth/clavia-acme-demo-app).
 
 **Status: expense reports, decided by relationships.** Today: protected resource metadata (RFC 9728), `GET /v1/me`,
-expense reports (file, change, submit, approve, reject), fine-grained authorization through Clavia's Authorization
-API (AuthZEN over OpenFGA), and `acme:provision`, which defines this API, its roles, both clients, the people, the
-model and the relationships at Clavia. Step-up and a third-party application come next.
+expense reports (file, change, throw away a draft, submit, approve, reject), fine-grained authorization through
+Clavia's Authorization API (AuthZEN over OpenFGA), and `acme:provision`, which defines this API, its roles, both
+clients, the people, the model and the relationships at Clavia. Step-up and a third-party application come next.
 
 ## The reports
 

@@ -92,6 +92,26 @@ final readonly class ExpenseReport
         );
     }
 
+    /**
+     * The id to forget, from a report that may be forgotten.
+     *
+     * A draft is the employee's own note, and theirs to throw away. Once it is submitted somebody else has been
+     * asked to act on it, and a report that has been decided is the record of that decision: neither is the
+     * employee's to erase. Nothing but this answers the question, and the result is the only way to name what to
+     * delete, so no caller can delete a report the report itself has not let go of.
+     *
+     * @throws InvalidTransition when it is not a draft.
+     */
+    #[\NoDiscard]
+    public function discard(): ReportId
+    {
+        if ($this->status !== ReportStatus::Draft) {
+            throw InvalidTransition::from($this->status, 'deleted');
+        }
+
+        return $this->id;
+    }
+
     /** @throws InvalidTransition when it is not a draft. */
     public function submit(DateTimeImmutable $now): self
     {

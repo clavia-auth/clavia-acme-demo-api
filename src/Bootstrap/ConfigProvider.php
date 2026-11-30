@@ -58,6 +58,7 @@ use Laminas\ServiceManager\Factory\InvokableFactory;
 use Psr\Http\Client\ClientInterface;
 use Acme\Expenses\Adapter\Primary\Http\Handler\ApproveReportHandler;
 use Acme\Expenses\Adapter\Primary\Http\Handler\ChangeReportHandler;
+use Acme\Expenses\Adapter\Primary\Http\Handler\DeleteReportHandler;
 use Acme\Expenses\Adapter\Primary\Http\Handler\FileReportHandler;
 use Acme\Expenses\Adapter\Primary\Http\Handler\ListReportsHandler;
 use Acme\Expenses\Adapter\Primary\Http\Handler\ReadReportHandler;
@@ -68,6 +69,7 @@ use Acme\Expenses\Adapter\Primary\Http\Middleware\LogRefusals;
 use Acme\Expenses\Adapter\Secondary\System\SystemClock;
 use Acme\Expenses\Adapter\Secondary\System\Urandom;
 use Acme\Expenses\Application\Expenses\ChangeReport;
+use Acme\Expenses\Application\Expenses\DeleteReport;
 use Acme\Expenses\Application\Expenses\DecideReport;
 use Acme\Expenses\Application\Expenses\FileReport;
 use Acme\Expenses\Application\Expenses\ListReports;
@@ -78,6 +80,8 @@ use Acme\Expenses\Application\Expenses\ReportAccess;
 use Acme\Expenses\Bootstrap\Container\ApproveReportHandlerFactory;
 use Acme\Expenses\Bootstrap\Container\ChangeReportFactory;
 use Acme\Expenses\Bootstrap\Container\ChangeReportHandlerFactory;
+use Acme\Expenses\Bootstrap\Container\DeleteReportFactory;
+use Acme\Expenses\Bootstrap\Container\DeleteReportHandlerFactory;
 use Acme\Expenses\Bootstrap\Container\DecideReportFactory;
 use Acme\Expenses\Bootstrap\Container\ExpectedRefusalsFactory;
 use Acme\Expenses\Bootstrap\Container\LogRefusalsFactory;
@@ -144,12 +148,14 @@ final class ConfigProvider
             ReadReport::class => ReadReportFactory::class,
             FileReport::class => FileReportFactory::class,
             ChangeReport::class => ChangeReportFactory::class,
+            DeleteReport::class => DeleteReportFactory::class,
             SubmitReport::class => SubmitReportFactory::class,
             DecideReport::class => DecideReportFactory::class,
             ListReportsHandler::class => ListReportsHandlerFactory::class,
             ReadReportHandler::class => ReadReportHandlerFactory::class,
             FileReportHandler::class => FileReportHandlerFactory::class,
             ChangeReportHandler::class => ChangeReportHandlerFactory::class,
+            DeleteReportHandler::class => DeleteReportHandlerFactory::class,
             SubmitReportHandler::class => SubmitReportHandlerFactory::class,
             ApproveReportHandler::class => ApproveReportHandlerFactory::class,
             RejectReportHandler::class => RejectReportHandlerFactory::class,

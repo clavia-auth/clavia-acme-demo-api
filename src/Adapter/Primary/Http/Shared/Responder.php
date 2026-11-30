@@ -39,6 +39,14 @@ final readonly class Responder
         return $this->build($status, 'application/json', $data);
     }
 
+    /** Done, and nothing to say about it: no body, and no content type to describe one (RFC 9110 §15.3.5). */
+    public function noContent(): ResponseInterface
+    {
+        return $this->responses
+            ->createResponse(StatusCodeInterface::STATUS_NO_CONTENT)
+            ->withHeader('Cache-Control', 'no-store');
+    }
+
     /** @param array<string, string> $headers */
     public function problem(int $status, string $title, array $headers = []): ResponseInterface
     {

@@ -36,6 +36,18 @@ final class InMemoryRelationships implements Relationships
     }
 
     #[Override]
+    public function forget(string $resourceType, string $resourceId): void
+    {
+        $kept = [];
+        foreach ($this->written as $relationship) {
+            if ($relationship->resourceType !== $resourceType || $relationship->resourceId !== $resourceId) {
+                $kept[] = $relationship;
+            }
+        }
+        $this->written = $kept;
+    }
+
+    #[Override]
     public function of(string $resourceType, string $resourceId): array
     {
         $found = [];

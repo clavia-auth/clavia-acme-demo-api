@@ -65,6 +65,12 @@ final readonly class RedisExpenseReports implements ExpenseReportRepository
     }
 
     #[Override]
+    public function delete(ReportId $id): void
+    {
+        $this->redis->hDel(self::KEY, $id->value);
+    }
+
+    #[Override]
     public function ofEmployee(string $employee): array
     {
         $theirs = [];
