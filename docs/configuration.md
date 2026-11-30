@@ -68,7 +68,7 @@ its own access): `bin/clavia clients:grant …` on the Clavia host.
 
 ## 5. What the application asks for
 
-`CLAVIA_SCOPES` in the app asks for `openid profile email offline_access` plus the four permissions (Clavia accepts `offline_access` from 0.6.2 on; the refresh token itself comes from the client's `refresh_token` grant), with
+`CLAVIA_SCOPES` in the app asks for `openid profile email offline_access` plus the four permissions (Clavia accepts `offline_access` since clavia-auth/clavia#292, on `main` and in the next release; the refresh token itself comes from the client's `refresh_token` grant), with
 `CLAVIA_AUDIENCE=https://api.acme.test`. Clavia narrows the token to the API's permissions, then to what the person's
 roles give: asking for more than you hold is not an error, you get less.
 
