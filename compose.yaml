@@ -20,7 +20,7 @@ services:
       CLAVIA_API_URL: ${CLAVIA_API_URL:-https://api.acme.test}
       CLAVIA_API_CLIENT_ID: ${CLAVIA_API_CLIENT_ID:-}
       CLAVIA_API_CLIENT_SECRET: ${CLAVIA_API_CLIENT_SECRET:-}
-      CLAVIA_CA_BUNDLE: ${CLAVIA_CA_BUNDLE:-/srv/acme-api/certs/rootCA.pem}
+      CLAVIA_CA_BUNDLE: /srv/acme-api/certs/rootCA.pem   # the container path: never the host shell's value
       # For `bin/acme acme:provision` only: the Management API (its base URL ends with /api/v1) and the machine client allowed to configure Clavia.
       CLAVIA_MANAGEMENT_URL: ${CLAVIA_MANAGEMENT_URL:-https://management.clavia.test/api/v1}
       CLAVIA_MANAGEMENT_AUDIENCE: ${CLAVIA_MANAGEMENT_AUDIENCE:-https://management.clavia.test/api/v1/}
