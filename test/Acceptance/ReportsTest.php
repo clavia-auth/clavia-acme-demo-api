@@ -13,7 +13,6 @@ namespace Acme\Expenses\Test\Acceptance;
 
 use Fig\Http\Message\StatusCodeInterface;
 
-
 /** Filing a report and having it decided, as a client meets it: the scopes, the refusals and the statuses. */
 final class ReportsTest extends AcceptanceTestCase
 {
