@@ -108,13 +108,14 @@ final class ExpenseReportTest extends TestCase
 
         self::assertSame($draft->id, $draft->discard(), 'The id to forget comes from the report itself.');
 
-        foreach ([
-            'submitted' => $draft->submit($this->at('2026-03-04T10:00:00Z')),
-            'approved' => $draft->submit($this->at('2026-03-04T10:00:00Z'))
-                ->approve(self::MANAGER, $this->at('2026-03-04T11:00:00Z')),
-            'rejected' => $draft->submit($this->at('2026-03-04T10:00:00Z'))
-                ->reject(self::MANAGER, $this->at('2026-03-04T11:00:00Z')),
-        ] as $status => $report) {
+        $submitted = $draft->submit($this->at('2026-03-04T10:00:00Z'));
+        $decided = [
+            'submitted' => $submitted,
+            'approved' => $submitted->approve(self::MANAGER, $this->at('2026-03-04T11:00:00Z')),
+            'rejected' => $submitted->reject(self::MANAGER, $this->at('2026-03-04T11:00:00Z')),
+        ];
+
+        foreach ($decided as $status => $report) {
             try {
                 $report->discard();
                 self::fail('A ' . $status . ' report let go of itself.');
