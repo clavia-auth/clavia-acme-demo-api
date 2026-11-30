@@ -26,7 +26,7 @@ install:
 #
 # Twice on purpose: the first pass makes the API's own client, the grants let it speak for the API, and the second
 # pass — now that the container has those credentials — writes the relationships that need them.
-provision:
+provision: up
 	$(PHP) bin/acme acme:provision $(if $(ROTATE),--rotate-secrets)
 	./bin/grant-client
 	docker compose up -d --force-recreate acme-php

@@ -108,9 +108,13 @@ The teams are written twice over, on purpose: into each account's `app_metadata`
 API's `team` claim so the API never has to ask a directory who somebody is, and into the model, from where OpenFGA
 works out whose reports a manager may decide.
 
-Relationships are the API's own, written with its own client against the **Authorization API**
-(`https://management.{domain}/access`), whose scopes a grant from the shell gives it (`bin/grant-client`). Clavia
-keeps nothing of them: they live in OpenFGA alone.
+Relationships are the API's own, written with its own client against the **Authorization API**, whose scopes a
+grant from the shell gives it (`bin/grant-client`). Clavia keeps nothing of them: they live in OpenFGA alone.
+
+`CLAVIA_ACCESS_URL` is where that API is, and is also its audience: `https://management.{domain}/access`, with no
+trailing slash. `compose.yaml` sets it, so a stack started from a checkout that predates it has it missing — which
+is what "CLAVIA_ACCESS_URL is not set" means. `make up` (which `make provision` now does first) brings the
+container's settings up to date.
 
 Two things are worth knowing about running this:
 
