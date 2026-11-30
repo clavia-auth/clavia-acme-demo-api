@@ -26,7 +26,7 @@ defines this API, its roles and both clients at Clavia. Expense reports, OpenFGA
 4. Put the API's id and secret in `.env` (`CLAVIA_API_CLIENT_ID`, `CLAVIA_API_CLIENT_SECRET`), run `make up` again, and
    fill the app's `.env.local` from the same file.
 
-`make check` runs the checks in the container (`make help`-style list: see the Makefile).
+`make check` runs the checks in the container; the other targets are in the Makefile.
 
 `composer check` runs PHPCS (PSR-12, 120 columns), Psalm level 1, deptrac and PHPUnit; CI runs it on PHP 8.5.
 
