@@ -20,10 +20,10 @@ use function str_starts_with;
 /** What the API logged, so a test can say what a deployment would be told. */
 final class RecordingLogger extends AbstractLogger
 {
-    /** @var list<array{level: string, message: string, context: array<string, mixed>}> */
+    /** @var list<array{level: string, message: string, context: array<array-key, mixed>}> */
     public array $lines = [];
 
-    /** @param array<string, mixed> $context */
+    /** @param array<array-key, mixed> $context */
     #[Override]
     public function log(mixed $level, string | Stringable $message, array $context = []): void
     {
@@ -33,7 +33,7 @@ final class RecordingLogger extends AbstractLogger
     /**
      * The contexts of the lines whose message starts with this.
      *
-     * @return list<array<string, mixed>>
+     * @return list<array<array-key, mixed>>
      */
     public function saying(string $message): array
     {
