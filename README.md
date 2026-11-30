@@ -31,7 +31,8 @@ defines this API, its roles and both clients at Clavia. Expense reports, OpenFGA
 4. Fill the application's `.env.local` from `var/app.env` (the Next.js repository's README).
 
 Everything of step 3 runs again unchanged, so `make provision` is also how the demo is repaired after a
-`make reset` in Clavia.
+`make reset` in Clavia. A secret is handed out once, so `make provision ROTATE=1` is what fills `var/api.env` and
+`var/app.env` for clients that already exist; the application's `.env.local` then takes the new secret.
 
 `make check` runs the checks in the container; the other targets are in the Makefile.
 

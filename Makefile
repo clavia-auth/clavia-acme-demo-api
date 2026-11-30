@@ -21,8 +21,10 @@ install:
 # Make Clavia match the demo: the API, its roles, its clients and its people. The clients' secrets land in
 # var/api.env (read by this stack) and var/app.env (for the Next.js application), and the API's client is given its
 # stake in the API. Then the API's container is restarted, since it reads var/api.env when it starts.
+# ROTATE=1 gives the clients that already exist a new secret: the way to fill var/api.env and var/app.env for
+# clients made before those files existed, since a secret is handed out once.
 provision:
-	$(PHP) bin/acme acme:provision
+	$(PHP) bin/acme acme:provision $(if $(ROTATE),--rotate-secrets)
 	./bin/grant-introspection
 	docker compose up -d --force-recreate acme-php
 
