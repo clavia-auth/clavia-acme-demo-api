@@ -20,11 +20,12 @@ use function array_map;
 use function array_values;
 use function base64_encode;
 use function dirname;
+use function file_get_contents;
 use function parse_str;
 use function sort;
-use function strval;
 use function str_contains;
 use function str_starts_with;
+use function strval;
 
 /** The API as a client meets it, from `GET /healthz` to a refused token. */
 final class ApiTest extends AcceptanceTestCase
@@ -48,6 +49,19 @@ final class ApiTest extends AcceptanceTestCase
         $metadata = self::body($response);
         self::assertSame(self::AUDIENCE, $metadata['resource']);
         self::assertSame([FakeIssuer::ISSUER], $metadata['authorization_servers']);
+    }
+
+    public function testItServesItsAuthorizationModelToAnybody(): void
+    {
+        $response = $this->get('/v1/authorization-model');
+
+        self::assertSame(StatusCodeInterface::STATUS_OK, $response->getStatusCode());
+        self::assertSame('text/plain; charset=utf-8', $response->getHeaderLine('Content-Type'));
+        self::assertSame(
+            file_get_contents(dirname(__DIR__, 2) . '/resources/authorization/acme.fga'),
+            (string) $response->getBody(),
+        );
+        self::assertSame([], $this->issuer->requests);
     }
 
     public function testNoTokenIsAChallengeThatPointsAtTheMetadata(): void

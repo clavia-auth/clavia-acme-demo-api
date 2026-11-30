@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace Acme\Expenses\Adapter\Primary\Http;
 
 use Acme\Expenses\Adapter\Primary\Http\Handler\ApproveReportHandler;
+use Acme\Expenses\Adapter\Primary\Http\Handler\AuthorizationModelHandler;
 use Acme\Expenses\Adapter\Primary\Http\Handler\ChangeReportHandler;
 use Acme\Expenses\Adapter\Primary\Http\Handler\DeleteReportHandler;
 use Acme\Expenses\Adapter\Primary\Http\Handler\FileReportHandler;
@@ -50,6 +51,13 @@ final class Routes
                 'path' => self::METADATA_PATH,
                 'name' => 'protected-resource-metadata',
                 'handler' => ProtectedResourceMetadata::class,
+                'guard' => null,
+            ],
+            [
+                'method' => RequestMethodInterface::METHOD_GET,
+                'path' => '/v1/authorization-model',
+                'name' => 'authorization-model',
+                'handler' => AuthorizationModelHandler::class,
                 'guard' => null,
             ],
             [

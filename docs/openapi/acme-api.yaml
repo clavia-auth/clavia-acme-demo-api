@@ -50,6 +50,27 @@ paths:
                     type: array
                     items:
                       type: string
+  /v1/authorization-model:
+    get:
+      summary: The authorization model
+      description: >-
+        The model this API asks its questions of, in OpenFGA's DSL, as `resources/authorization/acme.fga` is
+        written: `writer`, `viewer` and `decider` of a report, and the relationships they follow. Public, as the
+        model is: it says what a relationship allows and names nobody. It is the file the API ships, which is the
+        model `acme:provision` put in force when it last ran; what is in force at Clavia is never read back here.
+        The application's model explorer reads it.
+      operationId: readAuthorizationModel
+      responses:
+        '200':
+          description: The model, as text.
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: |
+                  model
+                    schema 1.1
+                  type user
   /v1/me:
     get:
       summary: Who is calling

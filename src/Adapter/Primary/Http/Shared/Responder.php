@@ -47,6 +47,15 @@ final readonly class Responder
             ->withHeader('Cache-Control', 'no-store');
     }
 
+    /** A body that is not JSON (a document the API serves as it is), never cacheable either. */
+    public function text(string $body, string $contentType): ResponseInterface
+    {
+        return $this->responses->createResponse(StatusCodeInterface::STATUS_OK)
+            ->withHeader('Content-Type', $contentType)
+            ->withHeader('Cache-Control', 'no-store')
+            ->withBody($this->streams->createStream($body));
+    }
+
     /** @param array<string, string> $headers */
     public function problem(int $status, string $title, array $headers = []): ResponseInterface
     {

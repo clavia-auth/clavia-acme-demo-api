@@ -13,6 +13,7 @@ namespace Acme\Expenses\Bootstrap;
 
 use Acme\Expenses\Adapter\Primary\Cli\ProvisionCommand;
 use Acme\Expenses\Adapter\Primary\Http\Guards;
+use Acme\Expenses\Adapter\Primary\Http\Handler\AuthorizationModelHandler;
 use Acme\Expenses\Adapter\Primary\Http\Handler\HealthHandler;
 use Acme\Expenses\Adapter\Primary\Http\Handler\MeHandler;
 use Acme\Expenses\Adapter\Primary\Http\Handler\NotFoundHandler;
@@ -28,6 +29,7 @@ use Acme\Expenses\Bootstrap\Container\CacheFactory;
 use Acme\Expenses\Bootstrap\Container\ClaviaConfigurationFactory;
 use Acme\Expenses\Bootstrap\Container\ConsoleFactory;
 use Acme\Expenses\Bootstrap\Container\DiscoveryFactory;
+use Acme\Expenses\Bootstrap\Container\AuthorizationModelHandlerFactory;
 use Acme\Expenses\Bootstrap\Container\HealthHandlerFactory;
 use Acme\Expenses\Bootstrap\Container\HttpClientFactory;
 use Acme\Expenses\Bootstrap\Container\LoggerFactory;
@@ -137,6 +139,7 @@ final class ConfigProvider
             ProblemErrors::class => ProblemErrorsFactory::class,
             NotFoundHandler::class => NotFoundHandlerFactory::class,
             HealthHandler::class => HealthHandlerFactory::class,
+            AuthorizationModelHandler::class => AuthorizationModelHandlerFactory::class,
             ReadMe::class => InvokableFactory::class,
             MeHandler::class => MeHandlerFactory::class,
             SystemClock::class => InvokableFactory::class,
