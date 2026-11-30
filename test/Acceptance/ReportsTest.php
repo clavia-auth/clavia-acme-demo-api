@@ -60,6 +60,40 @@ final class ReportsTest extends AcceptanceTestCase
         self::assertStringContainsString('insufficient_scope', $response->getHeaderLine('WWW-Authenticate'));
     }
 
+    public function testARefusalSaysWhyInTheLogAndNoMoreThanThatToTheCaller(): void
+    {
+        $this->issuer->issue(self::ALICE, [
+            'sub' => 'alice',
+            'client_id' => 'acme-expenses',
+            'scope' => 'read:expenses',
+        ], self::AUDIENCE);
+
+        $this->post('/v1/reports', $this->bearer(self::ALICE), ['title' => 'Taxi', 'amount' => 1, 'currency' => 'EUR']);
+
+        // The caller is told "no"; the deployment is told which "no" it was. A 401 nobody can explain is the
+        // worst answer an API gives an operator.
+        self::assertSame([[
+            'method' => 'POST',
+            'path' => '/v1/reports',
+            'status' => StatusCodeInterface::STATUS_FORBIDDEN,
+            'error' => 'insufficient_scope',
+        ]], $this->log->saying('Refused a request.'));
+    }
+
+    public function testATokenForAnotherApiIsRefusedAsAnInvalidToken(): void
+    {
+        $this->issuer->issue(self::ALICE, [
+            'sub' => 'alice',
+            'client_id' => 'acme-expenses',
+            'scope' => 'read:expenses',
+        ], 'https://elsewhere.test');
+
+        $response = $this->get('/v1/reports', $this->bearer(self::ALICE));
+
+        self::assertSame(StatusCodeInterface::STATUS_UNAUTHORIZED, $response->getStatusCode());
+        self::assertSame('invalid_token', $this->log->saying('Refused a request.')[0]['error'] ?? null);
+    }
+
     public function testSomebodyElsesReportIsMissingRatherThanForbidden(): void
     {
         $this->employee(self::ALICE, 'alice');

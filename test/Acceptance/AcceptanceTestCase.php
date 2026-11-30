@@ -16,6 +16,7 @@ use Acme\Expenses\Domain\Shared\Clock;
 use Acme\Expenses\Test\Support\Fake\FakeIssuer;
 use Acme\Expenses\Test\Support\Fake\FrozenClock;
 use Acme\Expenses\Test\Support\Fake\InMemoryExpenseReports;
+use Acme\Expenses\Test\Support\Fake\RecordingLogger;
 use Clavia\Sdk\InMemoryReplayCache;
 use Clavia\Sdk\ReplayCache;
 use GuzzleHttp\Psr7\ServerRequest;
@@ -27,7 +28,6 @@ use PHPUnit\Framework\TestCase;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Log\LoggerInterface;
-use Psr\Log\NullLogger;
 use Psr\SimpleCache\CacheInterface;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\Cache\Psr16Cache;
@@ -54,6 +54,7 @@ abstract class AcceptanceTestCase extends TestCase
     protected FakeIssuer $issuer;
     protected InMemoryExpenseReports $reports;
     protected FrozenClock $clock;
+    protected RecordingLogger $log;
     private Application $app;
 
     /** @var array<string, string|false> the environment as the test found it */
@@ -73,6 +74,7 @@ abstract class AcceptanceTestCase extends TestCase
         $this->issuer = new FakeIssuer();
         $this->reports = new InMemoryExpenseReports();
         $this->clock = new FrozenClock();
+        $this->log = new RecordingLogger();
 
         $root = dirname(__DIR__, 2);
         $container = require $root . '/config/container.php';
@@ -81,7 +83,7 @@ abstract class AcceptanceTestCase extends TestCase
         $container->setService(ClientInterface::class, $this->issuer);
         $container->setService(CacheInterface::class, new Psr16Cache(new ArrayAdapter()));
         $container->setService(ReplayCache::class, InMemoryReplayCache::forDevelopment());
-        $container->setService(LoggerInterface::class, new NullLogger());
+        $container->setService(LoggerInterface::class, $this->log);
         // The reports live in Redis in production; here they live in memory, so the suite needs no service.
         $container->setService(ExpenseReportRepository::class, $this->reports);
         $container->setService(Clock::class, $this->clock);

@@ -26,6 +26,10 @@ again — because that holds whoever is asking.
 A report the caller may not see is reported **missing**, never forbidden: the API does not confirm that somebody
 else's report exists.
 
+Every refusal is logged with the reason the challenge carries (`invalid_token`, `insufficient_scope`, or none for
+a refusal of this report rather than of this token), the method, the path and the status — never the token.
+The caller is told no more than "no"; the deployment is told which "no" it was.
+
 ## Two ways to answer the second question
 
 `ACME_AUTHORIZATION` chooses, and `acme:provision` writes it to `var/api.env` to match what it managed to set up.

@@ -60,6 +60,7 @@ use Acme\Expenses\Adapter\Primary\Http\Handler\ReadReportHandler;
 use Acme\Expenses\Adapter\Primary\Http\Handler\RejectReportHandler;
 use Acme\Expenses\Adapter\Primary\Http\Handler\SubmitReportHandler;
 use Acme\Expenses\Adapter\Primary\Http\Middleware\ExpectedRefusals;
+use Acme\Expenses\Adapter\Primary\Http\Middleware\LogRefusals;
 use Acme\Expenses\Adapter\Secondary\System\SystemClock;
 use Acme\Expenses\Adapter\Secondary\System\Urandom;
 use Acme\Expenses\Application\Expenses\ChangeReport;
@@ -75,6 +76,7 @@ use Acme\Expenses\Bootstrap\Container\ChangeReportFactory;
 use Acme\Expenses\Bootstrap\Container\ChangeReportHandlerFactory;
 use Acme\Expenses\Bootstrap\Container\DecideReportFactory;
 use Acme\Expenses\Bootstrap\Container\ExpectedRefusalsFactory;
+use Acme\Expenses\Bootstrap\Container\LogRefusalsFactory;
 use Acme\Expenses\Bootstrap\Container\ExpenseReportsFactory;
 use Acme\Expenses\Bootstrap\Container\FileReportFactory;
 use Acme\Expenses\Bootstrap\Container\FileReportHandlerFactory;
@@ -146,6 +148,7 @@ final class ConfigProvider
             ApproveReportHandler::class => ApproveReportHandlerFactory::class,
             RejectReportHandler::class => RejectReportHandlerFactory::class,
             ExpectedRefusals::class => ExpectedRefusalsFactory::class,
+            LogRefusals::class => LogRefusalsFactory::class,
             Guards::READ_EXPENSES => ScopeGuardFactory::class,
             Guards::WRITE_EXPENSES => ScopeGuardFactory::class,
             Guards::APPROVE_EXPENSES => ScopeGuardFactory::class,
