@@ -1,0 +1,79 @@
+# Defining the API and the clients in Clavia
+
+This is the configuration the demo needs at Clavia, the reason for each choice, and how to make it by hand or with the
+`acme:provision` command (which does exactly this through the Management API, and can be run again: it creates what is
+missing and updates what exists). The single source of the values is
+`src/Application/Provisioning/AcmeBlueprint.php`.
+
+Starting point: a fresh Clavia, with the Management API registered (`management-api:register`) and one administrator
+(`roles:create`, `roles:assign`). Nothing else exists.
+
+## 1. The resource server: the Acme Expenses API
+
+A **resource server** is an API Clavia issues tokens for. Its **identifier** is the token's audience: `aud` is checked
+before any scope, and a scope means nothing without one.
+
+| Field | Value | Why |
+|---|---|---|
+| `identifier` | `https://api.acme.test` | The audience. A URL you control, never reused for another API. |
+| `name` | `Acme Expenses API` | What people see on a consent screen. |
+| `permissions` | `read:expenses`, `write:expenses`, `approve:expenses`, `export:expenses` | What a token for this API may hold. A permission belongs to the API and a client holds none of its own. |
+| `enforce_policies` | `true` | Roles are enforced: a token carries only the permissions the person's roles give them on this API. With `false`, any signed-in person would get everything the client asks for. |
+| `access_token_format` | `opaque` | The API introspects every token, so a logout or a revocation takes effect at once. A `jwt` token is valid until `exp` for an API that verifies it on its own. |
+
+Management API: `POST /api/v1/resource-servers` (`create:resource_servers`), then `PATCH /api/v1/resource-servers/{id}` (`update:resource_servers`) to change it.
+
+## 2. The roles
+
+A person holds a permission **only through a role**. Roles are defined once and hold permissions on the API.
+
+| Role | Permissions |
+|---|---|
+| `employee` | `read:expenses`, `write:expenses` |
+| `manager` | `read:expenses`, `write:expenses`, `approve:expenses` |
+| `finance` | `read:expenses`, `approve:expenses`, `export:expenses` |
+| `admin` | all four |
+
+Each permission is `{resource_server_id, value}`. Management API: `POST /api/v1/roles` (`create:roles`); a role is
+given to a person with `PUT /api/v1/users/{id}/roles` (`update:roles`), and a role changes with `PATCH /api/v1/roles/{id}`. A role is not a business rule: whether a manager may approve
+**this** report (their team's, below a limit) is the next slice, decided by OpenFGA, not by the token.
+
+## 3. The web application client: Acme Expenses (the Next.js app)
+
+A confidential client, because the Next.js server holds its secret: a backend for frontend. No token reaches a browser.
+
+| Field | Value | Why |
+|---|---|---|
+| `client_type` | `confidential` | The secret never leaves the server. |
+| `token_endpoint_auth_method` | `client_secret_basic` | One method per request, and it must equal the registered one. |
+| `grant_types` | `authorization_code`, `refresh_token` | The sign-in, and the server-side refresh. Never the implicit flow, and PKCE (S256) is always on. |
+| `redirect_uris` | `https://app.acme.test/auth/callback` | Matched **exactly**: no wildcard, no prefix. |
+| `post_logout_redirect_uris` | `https://app.acme.test/` | Where RP-initiated logout may send the browser. |
+| `backchannel_logout_uri` | `https://app.acme.test/auth/backchannel-logout` | Clavia posts a logout token here when a session ends elsewhere (an operator, a deactivation). `backchannel_logout_session_required` is on, so the `sid` is part of it. |
+| `is_first_party` | `true` | Ours. Only a first-party client may ever be skipped at the consent screen; a third-party one never reaches a system API. |
+
+The secret is shown **once**, in the answer to the creation. `acme:provision` writes it to `var/credentials.env`
+(mode 600) and never prints it; `--rotate-secrets` makes a new one. Management API: `POST /api/v1/clients`
+(`create:clients`), `POST /api/v1/clients/{id}/rotate-secret` (`update:clients`).
+
+## 4. The machine client: Acme Expenses API
+
+The API's own identity, a confidential client with the `client_credentials` grant. It introspects the opaque tokens it
+receives (RFC 7662: a client authenticating with a secret, asking about a token for an API it has a stake in), and in
+the authorization slice speaks for the API at the Authorization API (`/access/v1`). Its id and secret are the API's
+`CLAVIA_API_CLIENT_ID` and `CLAVIA_API_CLIENT_SECRET`.
+
+A client's **grants** on an API are written from the shell only, never by an endpoint (otherwise a caller could widen
+its own access): `bin/clavia clients:grant …` on the Clavia host.
+
+## 5. What the application asks for
+
+`CLAVIA_SCOPES` in the app asks for `openid profile email offline_access` plus the four permissions, with
+`CLAVIA_AUDIENCE=https://api.acme.test`. Clavia narrows the token to the API's permissions, then to what the person's
+roles give: asking for more than you hold is not an error, you get less.
+
+## 6. Order and verification
+
+1. API → 2. roles → 3. clients (the secrets come last). Then, with a person who has a role:
+   `GET https://api.acme.test/v1/me` with their token returns `kind: person` and exactly their role's scopes.
+   Remove the role at Clavia and the next call returns fewer.

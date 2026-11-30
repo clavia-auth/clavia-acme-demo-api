@@ -1,0 +1,40 @@
+# The demo API on one host: Caddy (TLS, both hostnames), PHP-FPM and Redis.
+# Caddy binds ${ACME_BIND_ADDRESS}:443, 127.0.0.2 by default so it does not collide with Clavia's own Caddy on
+# 127.0.0.1 (./setup.sh prints the hosts line and, on macOS, the loopback alias).
+services:
+  php:
+    build: docker/php
+    working_dir: /srv/acme-api
+    volumes:
+      - .:/srv/acme-api
+    environment:
+      ACME_ENVIRONMENT: ${ACME_ENVIRONMENT:-development}
+      CLAVIA_ISSUER: ${CLAVIA_ISSUER:-https://auth.clavia.test}
+      CLAVIA_API_AUDIENCE: ${CLAVIA_API_AUDIENCE:-https://api.acme.test}
+      CLAVIA_API_URL: ${CLAVIA_API_URL:-https://api.acme.test}
+      CLAVIA_API_CLIENT_ID: ${CLAVIA_API_CLIENT_ID:-}
+      CLAVIA_API_CLIENT_SECRET: ${CLAVIA_API_CLIENT_SECRET:-}
+      CLAVIA_CA_BUNDLE: ${CLAVIA_CA_BUNDLE:-/srv/acme-api/certs/rootCA.pem}
+      REDIS_HOST: redis
+    extra_hosts:
+      # The issuer's name resolves to the host's loopback alias Clavia's Caddy listens on.
+      - "auth.clavia.test:host-gateway"
+    depends_on: [redis]
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+
+  caddy:
+    image: caddy:2
+    ports:
+      - "${ACME_BIND_ADDRESS:-127.0.0.2}:443:443"
+    environment:
+      ACME_APP_UPSTREAM: ${ACME_APP_UPSTREAM:-host.docker.internal:3000}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./public:/srv/acme-api/public:ro
+      - ./certs:/certs:ro
+    depends_on: [php]

@@ -1,0 +1,27 @@
+# TLS from mkcert (certs/acme.pem, certs/acme-key.pem: setup.sh). Two hosts, kept apart on purpose:
+# the API, and the Next.js application (its dev or production server, on the host).
+{
+	auto_https off
+}
+
+api.acme.test {
+	tls /certs/acme.pem /certs/acme-key.pem
+	root * /srv/acme-api/public
+	encode zstd gzip
+
+	# The API never caches an answer about a person.
+	header Cache-Control "no-store"
+
+	# index.php is the only script that runs.
+	php_fastcgi php:9000 {
+		root /srv/acme-api/public
+		try_files /index.php
+		index index.php
+	}
+}
+
+app.acme.test {
+	tls /certs/acme.pem /certs/acme-key.pem
+	encode zstd gzip
+	reverse_proxy {$ACME_APP_UPSTREAM:host.docker.internal:3000}
+}
