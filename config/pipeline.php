@@ -21,8 +21,9 @@ use Mezzio\Router\Middleware\RouteMiddleware;
 use Psr\Container\ContainerInterface;
 
 /**
- * The pipeline: errors, the refusals it logs and the ones it expects, routing, 405, dispatch, 404. Authentication is attached to
- * routes in `config/routes.php`, never piped globally. There is no implicit HEAD or OPTIONS middleware.
+ * The pipeline: errors, the refusals it logs and the ones it expects, routing, 405, dispatch, 404.
+ * Authentication is attached to routes in `config/routes.php`, never piped globally. There is no implicit HEAD
+ * or OPTIONS middleware.
  */
 return static function (Application $app, MiddlewareFactory $factory, ContainerInterface $container): void {
     $app->pipe(ProblemErrors::class);
