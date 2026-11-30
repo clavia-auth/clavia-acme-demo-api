@@ -203,9 +203,10 @@ final readonly class ManagementClaviaConfiguration implements ClaviaConfiguratio
         array $clientIds,
     ): Provisioned {
         try {
-            // The model is the file's, sent as it is: its shape is Clavia's to check, and it answers 422 with
-            // OpenFGA's own code when it is wrong, which is a better error than one guessed here.
-            /** @psalm-suppress ArgumentTypeCoercion */
+            // The model is the file's, sent as the objects it was read as: its shape is Clavia's to check, and
+            // it answers 422 with OpenFGA's own code when it is wrong, which beats a guess made here. The client
+            // types the body as arrays all the way down, which the model deliberately is not.
+            /** @psalm-suppress ArgumentTypeCoercion, InvalidArgument */
             $this->management->resourceServers()->putAuthorization($apiId, [
                 'model' => $authorization->model,
                 'clients' => $clientIds,

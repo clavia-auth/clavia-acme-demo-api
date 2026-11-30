@@ -17,10 +17,14 @@ use PHPUnit\Framework\TestCase;
 
 use function array_column;
 use function array_keys;
+use function json_decode;
+use function json_encode;
 use function dirname;
 use function file_get_contents;
 use function is_array;
 use function str_contains;
+
+use const JSON_THROW_ON_ERROR;
 
 /**
  * The model the API sends, against the names the code uses. A relation renamed in one and not the other is a
@@ -28,10 +32,33 @@ use function str_contains;
  */
 final class AuthorizationModelTest extends TestCase
 {
-    /** @return array<string, mixed> */
+    /**
+     * The model as the file holds it, read into arrays for the assertions. What is sent is objects — `{"this": {}}`
+     * is not `"this": []`, and {@see AuthorizationBlueprint} is what keeps them that way.
+     *
+     * @return array<string, mixed>
+     */
     private static function model(): array
     {
-        return AuthorizationBlueprint::fromFile(dirname(__DIR__, 4) . '/resources/authorization/acme.json')->model;
+        $model = AuthorizationBlueprint::fromFile(self::path())->model;
+        /** @var array<string, mixed> $decoded */
+        $decoded = json_decode(json_encode($model, JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR);
+
+        return $decoded;
+    }
+
+    private static function path(): string
+    {
+        return dirname(__DIR__, 4) . '/resources/authorization/acme.json';
+    }
+
+    public function testEveryEmptyMemberOfTheModelIsAnObject(): void
+    {
+        $model = AuthorizationBlueprint::fromFile(self::path())->model;
+
+        // PHP's empty array is a JSON array, and a model is full of `{"this": {}}`: read as arrays and sent back,
+        // it becomes `"this": []`, which OpenFGA refuses. This says the blueprint keeps objects objects.
+        self::assertStringContainsString('"this":{}', (string) json_encode($model, JSON_THROW_ON_ERROR));
     }
 
     public function testItIsASchemaOnePointOneModelDeclaringTheTypesTheDemoUses(): void

@@ -12,9 +12,9 @@ declare(strict_types=1);
 namespace Acme\Expenses\Application\Provisioning;
 
 use Acme\Expenses\Domain\Shared\InvalidValue;
+use stdClass;
 
 use function file_get_contents;
-use function is_array;
 use function is_file;
 use function json_decode;
 
@@ -30,11 +30,11 @@ use const JSON_THROW_ON_ERROR;
 final readonly class AuthorizationBlueprint
 {
     /**
-     * @param array<string, mixed> $model the model, in OpenFGA's JSON form
+     * @param stdClass $model the model, in OpenFGA's JSON form, as objects
      * @param bool $denialReasons whether a denial says which kind it was; on in a demo, off where a caller is
      *        not to learn why
      */
-    public function __construct(public array $model, public bool $denialReasons = true)
+    public function __construct(public stdClass $model, public bool $denialReasons = true)
     {
     }
 
@@ -44,13 +44,13 @@ final readonly class AuthorizationBlueprint
         if (!is_file($path)) {
             throw new InvalidValue('The authorization model is not at ' . $path . '.');
         }
+        // Objects, never associative arrays: a model is full of `{"this": {}}`, and PHP's empty array is a JSON
+        // array. Sent as `"this": []`, the model is one OpenFGA refuses.
         /** @var mixed $model */
-        $model = json_decode((string) file_get_contents($path), true, flags: JSON_THROW_ON_ERROR);
-        if (!is_array($model)) {
-            throw new InvalidValue('The authorization model is a JSON object.');
-        }
+        $model = json_decode((string) file_get_contents($path), false, flags: JSON_THROW_ON_ERROR);
 
-        /** @var array<string, mixed> $model */
-        return new self($model);
+        return $model instanceof stdClass
+            ? new self($model)
+            : throw new InvalidValue('The authorization model is a JSON object.');
     }
 }

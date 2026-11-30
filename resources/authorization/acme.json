@@ -2,7 +2,9 @@
   "schema_version": "1.1",
   "type_definitions": [
     {
-      "type": "user"
+      "type": "user",
+      "relations": {},
+      "metadata": null
     },
     {
       "type": "role",
@@ -76,8 +78,8 @@
             "directly_related_user_types": [
               {
                 "type": "role",
-                "relation": "member",
-                "condition": "large_amount"
+                "condition": "large_amount",
+                "relation": "member"
               }
             ]
           }
@@ -111,21 +113,21 @@
               },
               {
                 "tupleToUserset": {
-                  "tupleset": {
-                    "relation": "company"
-                  },
                   "computedUserset": {
                     "relation": "auditor"
+                  },
+                  "tupleset": {
+                    "relation": "company"
                   }
                 }
               },
               {
                 "tupleToUserset": {
-                  "tupleset": {
-                    "relation": "owner_team"
-                  },
                   "computedUserset": {
                     "relation": "manager"
+                  },
+                  "tupleset": {
+                    "relation": "owner_team"
                   }
                 }
               }
@@ -139,21 +141,21 @@
                 "child": [
                   {
                     "tupleToUserset": {
-                      "tupleset": {
-                        "relation": "company"
-                      },
                       "computedUserset": {
                         "relation": "approver"
+                      },
+                      "tupleset": {
+                        "relation": "company"
                       }
                     }
                   },
                   {
                     "tupleToUserset": {
-                      "tupleset": {
-                        "relation": "owner_team"
-                      },
                       "computedUserset": {
                         "relation": "manager"
+                      },
+                      "tupleset": {
+                        "relation": "owner_team"
                       }
                     }
                   }

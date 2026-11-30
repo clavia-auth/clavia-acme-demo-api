@@ -190,7 +190,7 @@ final class ProvisionTest extends TestCase
         return AcmeBlueprint::forHosts(
             'https://api.acme.test',
             'https://app.acme.test',
-            new AuthorizationBlueprint(['schema_version' => '1.1']),
+            new AuthorizationBlueprint((object) ['schema_version' => '1.1']),
         );
     }
 
