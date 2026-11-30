@@ -15,6 +15,7 @@ use Acme\Expenses\Application\Authorization\Decisions;
 use Acme\Expenses\Application\Authorization\Relationship;
 use Acme\Expenses\Application\Authorization\Relationships;
 use Acme\Expenses\Application\Expenses\NoDecision;
+use Clavia\Sdk\IssuerUnavailable;
 use Clavia\Sdk\Management\ClientCredentials;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestFactoryInterface;
@@ -245,7 +246,7 @@ final readonly class AccessApi implements Decisions, Relationships
                 ->withHeader('Accept', 'application/json');
             $response = $this->http->sendRequest($request);
         } catch (Throwable $failure) {
-            throw $this->refuse($path, $failure::class);
+            throw $this->refuse($path, self::why($failure));
         }
 
         return $this->read($path, $response);
@@ -267,10 +268,22 @@ final readonly class AccessApi implements Decisions, Relationships
                 ->withBody($this->streams->createStream(json_encode($body, JSON_THROW_ON_ERROR)));
             $response = $this->http->sendRequest($request);
         } catch (Throwable $failure) {
-            throw $this->refuse($path, $failure::class);
+            throw $this->refuse($path, self::why($failure));
         }
 
         return $this->read($path, $response);
+    }
+
+    /**
+     * Why a call never happened. The issuer refusing the client credentials is an OAuth error code
+     * (`invalid_target` for an API this client holds no grant on), which is worth saying out loud: it is the one
+     * failure an operator fixes with one command.
+     */
+    private static function why(Throwable $failure): string
+    {
+        return $failure instanceof IssuerUnavailable
+            ? 'the issuer refused the client (' . ($failure->errorCode ?? $failure->problem->value) . ')'
+            : $failure::class;
     }
 
     /**

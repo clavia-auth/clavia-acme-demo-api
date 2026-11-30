@@ -18,6 +18,7 @@ use Acme\Expenses\Application\Provisioning\AuthorizationBlueprint;
 use Acme\Expenses\Application\Provisioning\ClientBlueprint;
 use Acme\Expenses\Application\Provisioning\ClientKind;
 use Acme\Expenses\Application\Provisioning\Outcome;
+use Acme\Expenses\Application\Provisioning\Provision;
 use Acme\Expenses\Application\Provisioning\Provisioned;
 use Acme\Expenses\Application\Provisioning\Resource;
 use Acme\Expenses\Application\Provisioning\RoleBlueprint;
@@ -220,10 +221,10 @@ final readonly class ManagementClaviaConfiguration implements ClaviaConfiguratio
                 throw $refusal;
             }
 
-            return new Provisioned(Resource::Authorization, 'the model (no engine)', $apiId, Outcome::Skipped);
+            return new Provisioned(Resource::Authorization, Provision::NO_ENGINE, $apiId, Outcome::Skipped);
         }
 
-        return new Provisioned(Resource::Authorization, 'the model', $apiId, Outcome::Updated);
+        return new Provisioned(Resource::Authorization, Provision::MODEL, $apiId, Outcome::Updated);
     }
 
     /**

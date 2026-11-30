@@ -44,16 +44,29 @@ final class ProvisionCommand extends Command
     /** The web application's client, for the Next.js application's own .env.local. */
     public const string APP_CREDENTIALS = 'app.env';
 
-    /** Whether the run left fine-grained authorization in force at Clavia. */
+    /**
+     * Whether the run left the model in force at Clavia, which is what the API decides by. Relationships still to
+     * write are not a reason to decide from the scopes: they are this run's to finish or the next one's.
+     */
     private static function authorization(ProvisioningReport $report): Authorization
     {
         foreach ($report->items as $item) {
-            if ($item->resource === Resource::Authorization && $item->outcome === Outcome::Skipped) {
+            if ($item->resource === Resource::Authorization && $item->name === Provision::NO_ENGINE) {
                 return Authorization::Scopes;
             }
         }
 
         return Authorization::Relationships;
+    }
+
+    /** What the run did not finish, said once, where somebody running it will read it. */
+    private static function waiting(ProvisioningReport $report, OutputInterface $output): void
+    {
+        foreach ($report->items as $item) {
+            if ($item->resource === Resource::Authorization && $item->outcome === Outcome::Skipped) {
+                $output->writeln(sprintf('<comment>Not done yet: %s.</comment>', $item->name));
+            }
+        }
     }
 
     public function __construct(private readonly Provision $provision, private readonly ProvisioningSettings $settings)
@@ -123,6 +136,7 @@ final class ProvisionCommand extends Command
         // Which way the API decides, written where compose reads it: `relationships` once the model is in force
         // at Clavia, `scopes` on a Clavia that names no OpenFGA. Nothing to copy by hand either way.
         $credentials[self::API_CREDENTIALS]['ACME_AUTHORIZATION'] = self::authorization($report)->value;
+        self::waiting($report, $output);
 
         foreach ($credentials as $file => $values) {
             $path = $this->settings->credentialsDirectory . '/' . $file;

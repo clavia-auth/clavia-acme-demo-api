@@ -13,6 +13,7 @@ namespace Acme\Expenses\Application\Provisioning;
 
 use Acme\Expenses\Application\Authorization\Relationship;
 use Acme\Expenses\Application\Authorization\Relationships;
+use Acme\Expenses\Application\Expenses\NoDecision;
 use Acme\Expenses\Application\Port\ClaviaConfiguration;
 
 /**
@@ -25,6 +26,13 @@ use Acme\Expenses\Application\Port\ClaviaConfiguration;
  */
 final readonly class Provision
 {
+    /** What the report calls the model, and what it calls a Clavia that has nowhere to keep one. */
+    public const string MODEL = 'the model';
+    public const string NO_ENGINE = 'the model (no engine)';
+
+    /** …and what it calls the relationships that are true of the demo whoever files a report. */
+    public const string RELATIONSHIPS = 'relationships';
+
     public function __construct(
         private ClaviaConfiguration $clavia,
         /** Null until the API's own client exists: the first run makes it, and the next one writes with it. */
@@ -87,12 +95,7 @@ final readonly class Provision
     private function records(Blueprint $blueprint, array $roleIds, array $userIds): Provisioned
     {
         if ($this->relationships === null) {
-            return new Provisioned(
-                Resource::Authorization,
-                'relationships (the API\'s own client is not configured yet)',
-                AcmeBlueprint::COMPANY_ID,
-                Outcome::Skipped,
-            );
+            return self::waiting('the API\'s own client is not configured yet');
         }
 
         $wanted = $this->company($roleIds);
@@ -107,29 +110,45 @@ final readonly class Provision
             }
         }
 
-        $written = $this->relationships->of(AcmeBlueprint::COMPANY, AcmeBlueprint::COMPANY_ID);
-        foreach ($blueprint->teams() as $team) {
-            foreach ($this->relationships->of(AcmeBlueprint::TEAM, $team) as $relationship) {
-                $written[] = $relationship;
-            }
-        }
-
-        $missing = [];
-        foreach ($wanted as $relationship) {
-            foreach ($written as $already) {
-                if ($relationship->isSameAs($already)) {
-                    continue 2;
+        try {
+            $written = $this->relationships->of(AcmeBlueprint::COMPANY, AcmeBlueprint::COMPANY_ID);
+            foreach ($blueprint->teams() as $team) {
+                foreach ($this->relationships->of(AcmeBlueprint::TEAM, $team) as $relationship) {
+                    $written[] = $relationship;
                 }
             }
-            $missing[] = $relationship;
+
+            $missing = [];
+            foreach ($wanted as $relationship) {
+                foreach ($written as $already) {
+                    if ($relationship->isSameAs($already)) {
+                        continue 2;
+                    }
+                }
+                $missing[] = $relationship;
+            }
+            $this->relationships->write($missing);
+        } catch (NoDecision) {
+            // The API's client speaks for the API only once it has been granted the Authorization API's scopes,
+            // which is a shell's to give and this run's to wait for. The next run writes them.
+            return self::waiting('the Authorization API gave no answer');
         }
-        $this->relationships->write($missing);
 
         return new Provisioned(
             Resource::Authorization,
-            'relationships',
+            self::RELATIONSHIPS,
             AcmeBlueprint::COMPANY_ID,
             $missing === [] ? Outcome::Updated : Outcome::Created,
+        );
+    }
+
+    private static function waiting(string $because): Provisioned
+    {
+        return new Provisioned(
+            Resource::Authorization,
+            self::RELATIONSHIPS . ' (' . $because . ')',
+            AcmeBlueprint::COMPANY_ID,
+            Outcome::Skipped,
         );
     }
 

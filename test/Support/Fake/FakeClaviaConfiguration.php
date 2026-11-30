@@ -16,6 +16,7 @@ use Acme\Expenses\Application\Provisioning\ApiBlueprint;
 use Acme\Expenses\Application\Provisioning\AuthorizationBlueprint;
 use Acme\Expenses\Application\Provisioning\ClientBlueprint;
 use Acme\Expenses\Application\Provisioning\Outcome;
+use Acme\Expenses\Application\Provisioning\Provision;
 use Acme\Expenses\Application\Provisioning\Provisioned;
 use Acme\Expenses\Application\Provisioning\Resource;
 use Acme\Expenses\Application\Provisioning\RoleBlueprint;
@@ -85,12 +86,12 @@ final class FakeClaviaConfiguration implements ClaviaConfiguration
         array $clientIds,
     ): Provisioned {
         if (!$this->hasAnEngine) {
-            return new Provisioned(Resource::Authorization, 'the model (no engine)', $apiId, Outcome::Skipped);
+            return new Provisioned(Resource::Authorization, Provision::NO_ENGINE, $apiId, Outcome::Skipped);
         }
         $this->speakers = $clientIds;
-        $this->calls[] = Resource::Authorization->value . ' the model';
+        $this->calls[] = Resource::Authorization->value . ' ' . Provision::MODEL;
 
-        return new Provisioned(Resource::Authorization, 'the model', $apiId, Outcome::Updated);
+        return new Provisioned(Resource::Authorization, Provision::MODEL, $apiId, Outcome::Updated);
     }
 
     private function ensure(Resource $resource, string $name, ?bool $rotate): Provisioned

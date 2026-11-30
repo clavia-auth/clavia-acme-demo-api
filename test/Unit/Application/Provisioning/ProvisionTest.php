@@ -21,6 +21,7 @@ use Acme\Expenses\Application\Provisioning\Provisioned;
 use Acme\Expenses\Application\Provisioning\Resource;
 use Acme\Expenses\Test\Support\Fake\FakeClaviaConfiguration;
 use Acme\Expenses\Test\Support\Fake\InMemoryRelationships;
+use Acme\Expenses\Test\Support\Fake\RefusingRelationships;
 use Override;
 use PHPUnit\Framework\TestCase;
 use stdClass;
@@ -161,6 +162,18 @@ final class ProvisionTest extends TestCase
         self::assertSame(Outcome::Skipped, $this->authorizationOf($report->items));
     }
 
+    public function testTheAuthorizationApiSayingNothingLeavesTheRelationshipsForTheNextRun(): void
+    {
+        // The first run makes the client that writes them, and a shell grants it the Authorization API's scopes
+        // after: until then the API's own client is refused a token, and the run says so rather than stopping.
+        $relationships = new RefusingRelationships();
+
+        $report = (new Provision($this->clavia, $relationships))($this->blueprint());
+
+        self::assertSame(Outcome::Skipped, $this->authorizationOf($report->items));
+        self::assertSame(Outcome::Updated, $this->modelOf($report->items));
+    }
+
     public function testASecretIsHandedOutOnceWhenTheClientIsMade(): void
     {
         $first = ($this->provision)($this->blueprint());
@@ -202,6 +215,18 @@ final class ProvisionTest extends TestCase
         $model->schema_version = '1.1';
 
         return $model;
+    }
+
+    /** @param list<Provisioned> $items */
+    private function modelOf(array $items): Outcome
+    {
+        foreach ($items as $item) {
+            if ($item->name === Provision::MODEL || $item->name === Provision::NO_ENGINE) {
+                return $item->outcome;
+            }
+        }
+
+        return self::fail('The report says nothing about the model.');
     }
 
     /**
