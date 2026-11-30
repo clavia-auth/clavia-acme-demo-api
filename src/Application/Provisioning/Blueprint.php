@@ -29,7 +29,9 @@ final readonly class Blueprint
         foreach ($roles as $role) {
             foreach ($role->permissions as $permission) {
                 if (!in_array($permission, $defined, true)) {
-                    throw new InvalidValue(sprintf('The role %s grants %s, which the API does not define.', $role->name, $permission));
+                    throw new InvalidValue(
+                        sprintf('The role %s grants %s, which the API does not define.', $role->name, $permission),
+                    );
                 }
             }
         }

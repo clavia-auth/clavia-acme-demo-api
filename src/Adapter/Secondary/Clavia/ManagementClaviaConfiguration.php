@@ -53,7 +53,11 @@ final readonly class ManagementClaviaConfiguration implements ClaviaConfiguratio
         ];
 
         $servers = $this->management->resourceServers();
-        $existing = $this->find($servers->list(['q' => $api->identifier, 'per_page' => self::PER_PAGE]), 'identifier', $api->identifier);
+        $existing = $this->find(
+            $servers->list(['q' => $api->identifier, 'per_page' => self::PER_PAGE]),
+            'identifier',
+            $api->identifier,
+        );
         if ($existing === null) {
             $created = $servers->create(['identifier' => $api->identifier] + $state);
 
@@ -110,7 +114,11 @@ final readonly class ManagementClaviaConfiguration implements ClaviaConfiguratio
         };
 
         $clients = $this->management->clients();
-        $existing = $this->find($clients->list(['q' => $client->name, 'per_page' => self::PER_PAGE]), 'name', $client->name);
+        $existing = $this->find(
+            $clients->list(['q' => $client->name, 'per_page' => self::PER_PAGE]),
+            'name',
+            $client->name,
+        );
         if ($existing === null) {
             $created = $clients->create($state + ['client_type' => 'confidential', 'is_first_party' => true]);
 

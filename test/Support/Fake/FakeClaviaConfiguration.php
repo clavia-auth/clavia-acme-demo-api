@@ -61,7 +61,9 @@ final class FakeClaviaConfiguration implements ClaviaConfiguration
         $this->calls[] = $key;
         $isClient = $rotate !== null;
         if (array_key_exists($key, $this->made)) {
-            return new Provisioned($resource, $name, $this->made[$key], Outcome::Updated, $rotate === true ? 'rotated-secret' : null);
+            $secret = $rotate === true ? 'rotated-secret' : null;
+
+            return new Provisioned($resource, $name, $this->made[$key], Outcome::Updated, $secret);
         }
         $this->made[$key] = sprintf('%s_%d', $resource->value, count($this->made) + 1);
 

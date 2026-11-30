@@ -35,7 +35,8 @@ final class LicenseHeaderTest extends TestCase
 
         foreach ($files as $file) {
             self::assertTrue(
-                str_starts_with((string) file_get_contents($file), "<?php\n\n" . $header) || $this->afterShebang($file, $header),
+                str_starts_with((string) file_get_contents($file), "<?php\n\n" . $header)
+                    || $this->afterShebang($file, $header),
                 $file . ' does not start with the licence header.',
             );
         }

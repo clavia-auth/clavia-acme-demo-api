@@ -20,6 +20,9 @@ final class ProvisionCommandFactory
 {
     public function __invoke(ContainerInterface $container): ProvisionCommand
     {
-        return new ProvisionCommand(Services::get($container, Provision::class), Services::get($container, ProvisioningSettings::class));
+        return new ProvisionCommand(
+            Services::get($container, Provision::class),
+            Services::get($container, ProvisioningSettings::class),
+        );
     }
 }

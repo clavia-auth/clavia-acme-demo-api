@@ -35,7 +35,10 @@ final class DependencyRuleTest extends TestCase
     public static function rings(): iterable
     {
         yield 'domain imports nothing' => ['src/Domain', ['Acme\\Expenses\\Domain\\']];
-        yield 'application imports the domain' => ['src/Application', ['Acme\\Expenses\\Domain\\', 'Acme\\Expenses\\Application\\']];
+        yield 'application imports the domain' => [
+            'src/Application',
+            ['Acme\\Expenses\\Domain\\', 'Acme\\Expenses\\Application\\'],
+        ];
         yield 'configuration imports nothing' => ['src/Configuration', ['Acme\\Expenses\\Configuration\\']];
     }
 
@@ -49,7 +52,12 @@ final class DependencyRuleTest extends TestCase
 
         foreach ($files as $file) {
             $source = (string) file_get_contents($file);
-            preg_match_all('/^use\s+(?!function\b|const\b)([A-Za-z0-9_\\\\]+)(?:\s+as\s+\w+)?;/m', $source, $uses, PREG_SET_ORDER);
+            preg_match_all(
+                '/^use\s+(?!function\b|const\b)([A-Za-z0-9_\\\\]+)(?:\s+as\s+\w+)?;/m',
+                $source,
+                $uses,
+                PREG_SET_ORDER,
+            );
             foreach ($uses as $use) {
                 $name = $use[1];
                 if (!str_contains($name, '\\')) {

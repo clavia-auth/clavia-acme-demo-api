@@ -32,7 +32,9 @@ final class Services
     {
         $service = $container->get($id);
         if (!$service instanceof $id) {
-            throw new RuntimeException(sprintf('Service %s is a %s, not what it is registered for.', $id, get_debug_type($service)));
+            throw new RuntimeException(
+                sprintf('Service %s is a %s, not what it is registered for.', $id, get_debug_type($service)),
+            );
         }
 
         return $service;

@@ -29,7 +29,10 @@ final class DiscoveryFactory
         $psr17 = Services::get($container, HttpFactory::class);
 
         return new Discovery(
-            Issuer::fromUrl($settings->issuer, $settings->isDevelopment ? Environment::Development : Environment::Production),
+            Issuer::fromUrl(
+                $settings->issuer,
+                $settings->isDevelopment ? Environment::Development : Environment::Production,
+            ),
             Services::get($container, ClientInterface::class),
             $psr17,
             $psr17,

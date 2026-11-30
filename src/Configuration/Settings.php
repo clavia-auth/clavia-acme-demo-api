@@ -87,7 +87,10 @@ final readonly class Settings
             || parse_url($value, PHP_URL_QUERY) !== null
             || parse_url($value, PHP_URL_FRAGMENT) !== null
         ) {
-            throw InvalidSettings::because($name, $development ? 'is not an absolute http(s) URL' : 'is not an https URL');
+            throw InvalidSettings::because(
+                $name,
+                $development ? 'is not an absolute http(s) URL' : 'is not an https URL',
+            );
         }
 
         return $value;

@@ -39,7 +39,12 @@ final class ProvisionCommand extends Command
 
     protected function configure(): void
     {
-        $this->addOption('rotate-secrets', null, InputOption::VALUE_NONE, 'Give the clients that already exist a new secret');
+        $this->addOption(
+            'rotate-secrets',
+            null,
+            InputOption::VALUE_NONE,
+            'Give the clients that already exist a new secret',
+        );
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -54,7 +59,13 @@ final class ProvisionCommand extends Command
 
         $credentials = [];
         foreach ($report->items as $item) {
-            $output->writeln(sprintf('%-8s %-24s %s  %s', $item->resource->value, $item->name, $item->id, $item->outcome->value));
+            $output->writeln(sprintf(
+                '%-8s %-24s %s  %s',
+                $item->resource->value,
+                $item->name,
+                $item->id,
+                $item->outcome->value,
+            ));
             if ($item->resource !== Resource::Client || $item->secret === null) {
                 continue;
             }

@@ -20,6 +20,9 @@ final class ProblemErrorsFactory
 {
     public function __invoke(ContainerInterface $container): ProblemErrors
     {
-        return new ProblemErrors(Services::get($container, Responder::class), Services::get($container, LoggerInterface::class));
+        return new ProblemErrors(
+            Services::get($container, Responder::class),
+            Services::get($container, LoggerInterface::class),
+        );
     }
 }

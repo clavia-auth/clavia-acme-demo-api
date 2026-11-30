@@ -47,7 +47,10 @@ final class ProvisionTest extends TestCase
     {
         ($this->provision)(AcmeBlueprint::forHosts('https://api.acme.test', 'https://app.acme.test'));
 
-        self::assertSame(['employee' => 'API_1', 'manager' => 'API_1', 'finance' => 'API_1', 'admin' => 'API_1'], $this->clavia->roleApis);
+        self::assertSame(
+            ['employee' => 'API_1', 'manager' => 'API_1', 'finance' => 'API_1', 'admin' => 'API_1'],
+            $this->clavia->roleApis,
+        );
     }
 
     public function testASecretIsHandedOutOnceWhenTheClientIsMade(): void

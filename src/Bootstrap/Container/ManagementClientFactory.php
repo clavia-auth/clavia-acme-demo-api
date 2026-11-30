@@ -28,7 +28,10 @@ final class ManagementClientFactory
         $settings = Services::get($container, ProvisioningSettings::class);
         $psr17 = Services::get($container, HttpFactory::class);
         $discovery = new Discovery(
-            Issuer::fromUrl($settings->issuer, $settings->isDevelopment ? Environment::Development : Environment::Production),
+            Issuer::fromUrl(
+                $settings->issuer,
+                $settings->isDevelopment ? Environment::Development : Environment::Production,
+            ),
             GuzzleClients::make($settings->caBundle),
             $psr17,
             $psr17,

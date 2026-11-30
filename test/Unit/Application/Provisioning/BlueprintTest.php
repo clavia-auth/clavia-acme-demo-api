@@ -24,7 +24,13 @@ final class BlueprintTest extends TestCase
 {
     public function testARoleCannotGrantWhatTheApiDoesNotDefine(): void
     {
-        $api = new ApiBlueprint('https://api.acme.test', 'API', [new PermissionBlueprint('read:expenses', 'Read')], true, 'opaque');
+        $api = new ApiBlueprint(
+            'https://api.acme.test',
+            'API',
+            [new PermissionBlueprint('read:expenses', 'Read')],
+            true,
+            'opaque',
+        );
 
         $this->expectException(InvalidValue::class);
 
@@ -36,7 +42,10 @@ final class BlueprintTest extends TestCase
         $blueprint = AcmeBlueprint::forHosts('https://api.acme.test', 'https://app.acme.test');
 
         self::assertSame('https://api.acme.test', $blueprint->api->identifier);
-        self::assertSame(['employee', 'manager', 'finance', 'admin'], array_map(static fn ($role) => $role->name, $blueprint->roles));
+        self::assertSame(
+            ['employee', 'manager', 'finance', 'admin'],
+            array_map(static fn ($role) => $role->name, $blueprint->roles),
+        );
         self::assertTrue($blueprint->api->enforceRoles);
         self::assertSame('opaque', $blueprint->api->accessTokenFormat);
     }
