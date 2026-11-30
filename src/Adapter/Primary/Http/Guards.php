@@ -16,4 +16,13 @@ final class Guards
 {
     /** A valid access token for this API, whatever it may do. */
     public const string ANY_ACCESS_TOKEN = 'guard.any-access-token';
+
+    /** …and one carrying `read:expenses`: reading reports. */
+    public const string READ_EXPENSES = 'guard.read-expenses';
+
+    /** …and one carrying `write:expenses`: filing, changing and submitting one's own. */
+    public const string WRITE_EXPENSES = 'guard.write-expenses';
+
+    /** …and one carrying `approve:expenses`: deciding somebody else's. */
+    public const string APPROVE_EXPENSES = 'guard.approve-expenses';
 }

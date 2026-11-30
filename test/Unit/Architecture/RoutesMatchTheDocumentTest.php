@@ -35,6 +35,11 @@ final class RoutesMatchTheDocumentTest extends TestCase
         foreach ($paths as $path => $operations) {
             self::assertIsArray($operations);
             foreach (array_keys($operations) as $method) {
+                // A path may carry `parameters` of its own (OpenAPI 3.0.3 §4.7.9.1): shared by its operations,
+                // and not one itself.
+                if ($method === 'parameters') {
+                    continue;
+                }
                 $described[] = strtoupper((string) $method) . ' ' . $path;
             }
         }

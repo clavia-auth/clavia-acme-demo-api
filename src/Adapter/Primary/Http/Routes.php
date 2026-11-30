@@ -11,7 +11,14 @@ declare(strict_types=1);
 
 namespace Acme\Expenses\Adapter\Primary\Http;
 
+use Acme\Expenses\Adapter\Primary\Http\Handler\ApproveReportHandler;
+use Acme\Expenses\Adapter\Primary\Http\Handler\ChangeReportHandler;
+use Acme\Expenses\Adapter\Primary\Http\Handler\FileReportHandler;
 use Acme\Expenses\Adapter\Primary\Http\Handler\HealthHandler;
+use Acme\Expenses\Adapter\Primary\Http\Handler\ListReportsHandler;
+use Acme\Expenses\Adapter\Primary\Http\Handler\ReadReportHandler;
+use Acme\Expenses\Adapter\Primary\Http\Handler\RejectReportHandler;
+use Acme\Expenses\Adapter\Primary\Http\Handler\SubmitReportHandler;
 use Acme\Expenses\Adapter\Primary\Http\Handler\MeHandler;
 use Clavia\Sdk\Api\ProtectedResourceMetadata;
 use Fig\Http\Message\RequestMethodInterface;
@@ -50,6 +57,55 @@ final class Routes
                 'name' => 'me',
                 'handler' => MeHandler::class,
                 'guard' => Guards::ANY_ACCESS_TOKEN,
+            ],
+            [
+                'method' => RequestMethodInterface::METHOD_GET,
+                'path' => '/v1/reports',
+                'name' => 'reports.list',
+                'handler' => ListReportsHandler::class,
+                'guard' => Guards::READ_EXPENSES,
+            ],
+            [
+                'method' => RequestMethodInterface::METHOD_POST,
+                'path' => '/v1/reports',
+                'name' => 'reports.file',
+                'handler' => FileReportHandler::class,
+                'guard' => Guards::WRITE_EXPENSES,
+            ],
+            [
+                'method' => RequestMethodInterface::METHOD_GET,
+                'path' => '/v1/reports/{id}',
+                'name' => 'reports.read',
+                'handler' => ReadReportHandler::class,
+                'guard' => Guards::READ_EXPENSES,
+            ],
+            [
+                'method' => RequestMethodInterface::METHOD_PUT,
+                'path' => '/v1/reports/{id}',
+                'name' => 'reports.change',
+                'handler' => ChangeReportHandler::class,
+                'guard' => Guards::WRITE_EXPENSES,
+            ],
+            [
+                'method' => RequestMethodInterface::METHOD_POST,
+                'path' => '/v1/reports/{id}/submit',
+                'name' => 'reports.submit',
+                'handler' => SubmitReportHandler::class,
+                'guard' => Guards::WRITE_EXPENSES,
+            ],
+            [
+                'method' => RequestMethodInterface::METHOD_POST,
+                'path' => '/v1/reports/{id}/approve',
+                'name' => 'reports.approve',
+                'handler' => ApproveReportHandler::class,
+                'guard' => Guards::APPROVE_EXPENSES,
+            ],
+            [
+                'method' => RequestMethodInterface::METHOD_POST,
+                'path' => '/v1/reports/{id}/reject',
+                'name' => 'reports.reject',
+                'handler' => RejectReportHandler::class,
+                'guard' => Guards::APPROVE_EXPENSES,
             ],
         ];
     }

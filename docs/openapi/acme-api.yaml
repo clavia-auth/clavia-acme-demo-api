@@ -67,6 +67,199 @@ paths:
                 $ref: '#/components/schemas/Me'
         '401':
           $ref: '#/components/responses/Unauthorized'
+  /v1/reports:
+    get:
+      summary: List reports
+      description: |
+        The reports the caller may see, newest first: their own, and — for a caller holding `approve:expenses` —
+        everybody's, because a queue nobody can read is a queue nobody can work.
+      operationId: listReports
+      security:
+        - bearer: [read:expenses]
+        - dpop: [read:expenses]
+      responses:
+        '200':
+          description: The reports.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Report'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      summary: File a report
+      description: >-
+        File a draft of one's own. An application acting as itself files none, because a report has an employee.
+      operationId: fileReport
+      security:
+        - bearer: [write:expenses]
+        - dpop: [write:expenses]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportContent'
+      responses:
+        '201':
+          description: The report, as filed.
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /v1/reports/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ReportId'
+    get:
+      summary: Read a report
+      description: One report, if the caller may see it. One they may not is reported missing, never forbidden.
+      operationId: readReport
+      security:
+        - bearer: [read:expenses]
+        - dpop: [read:expenses]
+      responses:
+        '200':
+          description: The report.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      summary: Change a draft
+      description: Change a draft of one's own. A report that has been submitted refuses (409).
+      operationId: changeReport
+      security:
+        - bearer: [write:expenses]
+        - dpop: [write:expenses]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportContent'
+      responses:
+        '200':
+          description: The report, as changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /v1/reports/{id}/submit:
+    parameters:
+      - $ref: '#/components/parameters/ReportId'
+    post:
+      summary: Submit a report
+      description: Hand one's own draft over for a decision.
+      operationId: submitReport
+      security:
+        - bearer: [write:expenses]
+        - dpop: [write:expenses]
+      responses:
+        '200':
+          description: The report, submitted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/reports/{id}/approve:
+    parameters:
+      - $ref: '#/components/parameters/ReportId'
+    post:
+      summary: Approve a report
+      description: |
+        Approve a submitted report. Nobody decides their own (403). Which of other people's a caller may decide is
+        a role in this slice and a relationship in the next: `approve:expenses` says they may decide something,
+        never which.
+      operationId: approveReport
+      security:
+        - bearer: [approve:expenses]
+        - dpop: [approve:expenses]
+      responses:
+        '200':
+          description: The report, approved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/reports/{id}/reject:
+    parameters:
+      - $ref: '#/components/parameters/ReportId'
+    post:
+      summary: Reject a report
+      description: Reject a submitted report. Nobody decides their own (403).
+      operationId: rejectReport
+      security:
+        - bearer: [approve:expenses]
+        - dpop: [approve:expenses]
+      responses:
+        '200':
+          description: The report, rejected.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
 components:
   securitySchemes:
     bearer:
@@ -79,7 +272,50 @@ components:
       name: Authorization
       description: >-
         A DPoP-bound access token (`Authorization: DPoP`) with its proof in the `DPoP` header (RFC 9449).
+  parameters:
+    ReportId:
+      name: id
+      in: path
+      required: true
+      description: The report's identifier, a version 4 UUID.
+      schema:
+        type: string
+        format: uuid
   responses:
+    BadRequest:
+      description: The request is built wrong (RFC 9110 §15.5.1). The problem document names the member at fault.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: |
+        The token lacks the scope the operation needs (RFC 6750 `insufficient_scope`), or the caller may not do
+        this to this report — their own report to decide, somebody else's draft to change.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: No such report, or none this caller may see. The API never confirms somebody else's report.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: >-
+        The report cannot move from where it stands — a draft to approve, a decided report to decide.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unprocessable:
+      description: >-
+        A value the domain refuses — an empty title, an amount outside its bounds, an unknown currency.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
     Unauthorized:
       description: |
         No usable access token. The `WWW-Authenticate` challenge names the error (RFC 6750) and, when a stronger
@@ -89,6 +325,66 @@ components:
           schema:
             type: string
   schemas:
+    Problem:
+      type: object
+      description: RFC 9457. The title says what kind of refusal it is, and never repeats what was sent.
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+    ReportContent:
+      type: object
+      required: [title, amount, currency]
+      properties:
+        title:
+          type: string
+          maxLength: 120
+        amount:
+          type: integer
+          minimum: 1
+          maximum: 10000000
+          description: >-
+            In the currency's minor unit (cents). Integers only, because a report that rounds is not trusted.
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+    Report:
+      type: object
+      required: [id, employee, title, amount, currency, status, filed_at, updated_at, decided_by, decided_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        employee:
+          type: string
+          description: The `sub` of the employee the report belongs to, as Clavia issued it.
+        title:
+          type: string
+        amount:
+          type: integer
+        currency:
+          type: string
+        status:
+          type: string
+          enum: [draft, submitted, approved, rejected]
+        filed_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        decided_by:
+          type: string
+          nullable: true
+          description: The `sub` of whoever approved or rejected it, null until then.
+        decided_at:
+          type: string
+          format: date-time
+          nullable: true
     Me:
       type: object
       required: [kind, subject, scopes, assurance]

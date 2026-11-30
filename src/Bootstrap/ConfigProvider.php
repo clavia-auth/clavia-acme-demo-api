@@ -52,6 +52,43 @@ use Clavia\Sdk\ReplayCache;
 use GuzzleHttp\Psr7\HttpFactory;
 use Laminas\ServiceManager\Factory\InvokableFactory;
 use Psr\Http\Client\ClientInterface;
+use Acme\Expenses\Adapter\Primary\Http\Handler\ApproveReportHandler;
+use Acme\Expenses\Adapter\Primary\Http\Handler\ChangeReportHandler;
+use Acme\Expenses\Adapter\Primary\Http\Handler\FileReportHandler;
+use Acme\Expenses\Adapter\Primary\Http\Handler\ListReportsHandler;
+use Acme\Expenses\Adapter\Primary\Http\Handler\ReadReportHandler;
+use Acme\Expenses\Adapter\Primary\Http\Handler\RejectReportHandler;
+use Acme\Expenses\Adapter\Primary\Http\Handler\SubmitReportHandler;
+use Acme\Expenses\Adapter\Primary\Http\Middleware\ExpectedRefusals;
+use Acme\Expenses\Adapter\Secondary\System\SystemClock;
+use Acme\Expenses\Adapter\Secondary\System\Urandom;
+use Acme\Expenses\Application\Expenses\ChangeReport;
+use Acme\Expenses\Application\Expenses\DecideReport;
+use Acme\Expenses\Application\Expenses\FileReport;
+use Acme\Expenses\Application\Expenses\ListReports;
+use Acme\Expenses\Application\Expenses\ReadReport;
+use Acme\Expenses\Application\Expenses\SubmitReport;
+use Acme\Expenses\Application\Expenses\Visibility;
+use Acme\Expenses\Bootstrap\Container\ApproveReportHandlerFactory;
+use Acme\Expenses\Bootstrap\Container\ChangeReportFactory;
+use Acme\Expenses\Bootstrap\Container\ChangeReportHandlerFactory;
+use Acme\Expenses\Bootstrap\Container\DecideReportFactory;
+use Acme\Expenses\Bootstrap\Container\ExpectedRefusalsFactory;
+use Acme\Expenses\Bootstrap\Container\ExpenseReportsFactory;
+use Acme\Expenses\Bootstrap\Container\FileReportFactory;
+use Acme\Expenses\Bootstrap\Container\FileReportHandlerFactory;
+use Acme\Expenses\Bootstrap\Container\ListReportsFactory;
+use Acme\Expenses\Bootstrap\Container\ListReportsHandlerFactory;
+use Acme\Expenses\Bootstrap\Container\ReadReportFactory;
+use Acme\Expenses\Bootstrap\Container\ReadReportHandlerFactory;
+use Acme\Expenses\Bootstrap\Container\RejectReportHandlerFactory;
+use Acme\Expenses\Bootstrap\Container\ScopeGuardFactory;
+use Acme\Expenses\Bootstrap\Container\SubmitReportFactory;
+use Acme\Expenses\Bootstrap\Container\SubmitReportHandlerFactory;
+use Acme\Expenses\Bootstrap\Container\VisibilityFactory;
+use Acme\Expenses\Domain\Expenses\ExpenseReportRepository;
+use Acme\Expenses\Domain\Shared\Clock;
+use Acme\Expenses\Domain\Shared\RandomSource;
 use Psr\Log\LoggerInterface;
 use Psr\SimpleCache\CacheInterface;
 use Redis;
@@ -88,11 +125,36 @@ final class ConfigProvider
             HealthHandler::class => HealthHandlerFactory::class,
             ReadMe::class => InvokableFactory::class,
             MeHandler::class => MeHandlerFactory::class,
+            SystemClock::class => InvokableFactory::class,
+            Urandom::class => InvokableFactory::class,
+            ExpenseReportRepository::class => ExpenseReportsFactory::class,
+            Visibility::class => VisibilityFactory::class,
+            ListReports::class => ListReportsFactory::class,
+            ReadReport::class => ReadReportFactory::class,
+            FileReport::class => FileReportFactory::class,
+            ChangeReport::class => ChangeReportFactory::class,
+            SubmitReport::class => SubmitReportFactory::class,
+            DecideReport::class => DecideReportFactory::class,
+            ListReportsHandler::class => ListReportsHandlerFactory::class,
+            ReadReportHandler::class => ReadReportHandlerFactory::class,
+            FileReportHandler::class => FileReportHandlerFactory::class,
+            ChangeReportHandler::class => ChangeReportHandlerFactory::class,
+            SubmitReportHandler::class => SubmitReportHandlerFactory::class,
+            ApproveReportHandler::class => ApproveReportHandlerFactory::class,
+            RejectReportHandler::class => RejectReportHandlerFactory::class,
+            ExpectedRefusals::class => ExpectedRefusalsFactory::class,
+            Guards::READ_EXPENSES => ScopeGuardFactory::class,
+            Guards::WRITE_EXPENSES => ScopeGuardFactory::class,
+            Guards::APPROVE_EXPENSES => ScopeGuardFactory::class,
             ManagementClient::class => ManagementClientFactory::class,
             ClaviaConfiguration::class => ClaviaConfigurationFactory::class,
             Provision::class => ProvisionFactory::class,
             ProvisionCommand::class => ProvisionCommandFactory::class,
             Console::class => ConsoleFactory::class,
+        ], 'aliases' => [
+            // The ports the application is handed, and the adapters that answer them.
+            Clock::class => SystemClock::class,
+            RandomSource::class => Urandom::class,
         ]]];
     }
 }

@@ -5,8 +5,30 @@ roles, and business decisions by OpenFGA, from a fresh Clavia install to sign-ou
 checked by deptrac) on [`clavia-auth/clavia-php`](https://github.com/clavia-auth/clavia-php). The front end is
 [clavia-acme-demo-app](https://github.com/clavia-auth/clavia-acme-demo-app).
 
-**Status: walking skeleton.** Today: protected resource metadata (RFC 9728), `GET /v1/me`, and `acme:provision`, which
-defines this API, its roles and both clients at Clavia. Expense reports, OpenFGA decisions and step-up come next.
+**Status: expense reports, decided by scope and role.** Today: protected resource metadata (RFC 9728), `GET /v1/me`,
+expense reports (file, change, submit, approve, reject), and `acme:provision`, which defines this API, its roles, both
+clients and the people at Clavia. OpenFGA decisions and step-up come next.
+
+## The reports
+
+A report belongs to one employee and moves one way: **draft** → **submitted** → **approved** or **rejected**. The
+report itself decides what its state allows — a draft is nobody's to approve, a decided report is nobody's to decide
+again — because that holds whoever is asking.
+
+**Who** may do it is decided in two places, and it is worth watching both:
+
+| Where | What it decides | Refusal |
+|---|---|---|
+| The route's guard, in the SDK | Whether the token carries the scope the operation needs | `403` with RFC 6750's `insufficient_scope` |
+| `Application\Expenses\Visibility` | Whether this caller may touch this report | `404` for one they may not see, `403` for one that is not theirs |
+
+In this slice the second answer comes from the scopes too: everyone sees their own, whoever holds `approve:expenses`
+sees the queue, and nobody decides their own. It is deliberately crude — a manager here sees every department's —
+and it is the whole of what the fine-grained slice replaces, with the same questions answered by OpenFGA from the
+relationships between people and reports.
+
+A report the caller may not see is reported **missing**, never forbidden: the API does not confirm that somebody
+else's report exists.
 
 | Where | What |
 |---|---|

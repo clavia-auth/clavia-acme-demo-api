@@ -11,7 +11,11 @@ declare(strict_types=1);
 
 namespace Acme\Expenses\Test\Acceptance;
 
+use Acme\Expenses\Domain\Expenses\ExpenseReportRepository;
+use Acme\Expenses\Domain\Shared\Clock;
 use Acme\Expenses\Test\Support\Fake\FakeIssuer;
+use Acme\Expenses\Test\Support\Fake\FrozenClock;
+use Acme\Expenses\Test\Support\Fake\InMemoryExpenseReports;
 use Clavia\Sdk\InMemoryReplayCache;
 use Clavia\Sdk\ReplayCache;
 use GuzzleHttp\Psr7\ServerRequest;
@@ -31,6 +35,7 @@ use Symfony\Component\Cache\Psr16Cache;
 use function dirname;
 use function getenv;
 use function json_decode;
+use function json_encode;
 use function putenv;
 
 use const JSON_THROW_ON_ERROR;
@@ -47,6 +52,8 @@ abstract class AcceptanceTestCase extends TestCase
     protected const string API_CLIENT_SECRET = 'not-a-real-secret';
 
     protected FakeIssuer $issuer;
+    protected InMemoryExpenseReports $reports;
+    protected FrozenClock $clock;
     private Application $app;
 
     /** @var array<string, string|false> the environment as the test found it */
@@ -64,6 +71,8 @@ abstract class AcceptanceTestCase extends TestCase
             'CLAVIA_API_CLIENT_SECRET' => self::API_CLIENT_SECRET,
         ]);
         $this->issuer = new FakeIssuer();
+        $this->reports = new InMemoryExpenseReports();
+        $this->clock = new FrozenClock();
 
         $root = dirname(__DIR__, 2);
         $container = require $root . '/config/container.php';
@@ -73,6 +82,9 @@ abstract class AcceptanceTestCase extends TestCase
         $container->setService(CacheInterface::class, new Psr16Cache(new ArrayAdapter()));
         $container->setService(ReplayCache::class, InMemoryReplayCache::forDevelopment());
         $container->setService(LoggerInterface::class, new NullLogger());
+        // The reports live in Redis in production; here they live in memory, so the suite needs no service.
+        $container->setService(ExpenseReportRepository::class, $this->reports);
+        $container->setService(Clock::class, $this->clock);
 
         $app = $container->get(Application::class);
         self::assertInstanceOf(Application::class, $app);
@@ -98,10 +110,36 @@ abstract class AcceptanceTestCase extends TestCase
         return $this->app->handle(new ServerRequest('GET', self::AUDIENCE . $path, $headers));
     }
 
-    /** @param array<string, string> $headers */
-    protected function post(string $path, array $headers = []): ResponseInterface
+    /**
+     * @param array<string, string> $headers
+     * @param array<string, mixed>|null $json a JSON body, or none
+     */
+    protected function post(string $path, array $headers = [], ?array $json = null): ResponseInterface
     {
-        return $this->app->handle(new ServerRequest('POST', self::AUDIENCE . $path, $headers));
+        return $this->send('POST', $path, $headers, $json);
+    }
+
+    /**
+     * @param array<string, string> $headers
+     * @param array<string, mixed>|null $json a JSON body, or none
+     */
+    protected function put(string $path, array $headers = [], ?array $json = null): ResponseInterface
+    {
+        return $this->send('PUT', $path, $headers, $json);
+    }
+
+    /**
+     * @param array<string, string> $headers
+     * @param array<string, mixed>|null $json
+     */
+    private function send(string $method, string $path, array $headers, ?array $json): ResponseInterface
+    {
+        $body = $json === null ? null : json_encode($json, JSON_THROW_ON_ERROR);
+        if ($body !== null) {
+            $headers['Content-Type'] = 'application/json';
+        }
+
+        return $this->app->handle(new ServerRequest($method, self::AUDIENCE . $path, $headers, $body));
     }
 
     /** @return array<string, mixed> */
