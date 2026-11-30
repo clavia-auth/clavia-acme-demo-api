@@ -30,6 +30,7 @@ final class CallerFromAccessToken
 
         // `team` is a custom claim of this API, worked out by Clavia from the account's app_metadata, so the
         // API never asks a directory who somebody is: the token says.
+        /** @var mixed $team */
         $team = $token->claims['team'] ?? null;
 
         return Caller::person($token->sub ?? '', $token->scopes, $token->acr, is_string($team) ? $team : null);

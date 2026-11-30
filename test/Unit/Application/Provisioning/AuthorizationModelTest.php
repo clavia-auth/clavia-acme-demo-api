@@ -92,12 +92,22 @@ final class AuthorizationModelTest extends TestCase
 
     public function testTheAmountIsAConditionTheRelationshipAndTheRequestShareHalfOfEach(): void
     {
+        /** @var mixed $condition */
         $condition = self::model()['conditions']['large_amount'] ?? null;
         self::assertIsArray($condition);
+        /** @var mixed $expression */
+        $expression = $condition['expression'] ?? null;
+        /** @var mixed $parameters */
+        $parameters = $condition['parameters'] ?? null;
+        self::assertIsArray($parameters);
 
-        self::assertSame('amount >= threshold', $condition['expression'] ?? null);
-        self::assertSame('TYPE_NAME_INT', $condition['parameters']['amount']['type_name'] ?? null);
-        self::assertSame('TYPE_NAME_INT', $condition['parameters']['threshold']['type_name'] ?? null);
+        self::assertSame('amount >= threshold', $expression);
+        foreach (['amount', 'threshold'] as $name) {
+            /** @var mixed $parameter */
+            $parameter = $parameters[$name] ?? null;
+            self::assertIsArray($parameter);
+            self::assertSame('TYPE_NAME_INT', $parameter['type_name'] ?? null);
+        }
     }
 
     public function testTheReadableModelNamesTheSameRelations(): void

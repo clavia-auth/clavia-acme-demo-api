@@ -76,6 +76,7 @@ final readonly class AccessApi implements Decisions, Relationships
             $question['context'] = $context;
         }
         $answer = $this->send('/v1/evaluation', $question);
+        /** @var mixed $decision */
         $decision = $answer['decision'] ?? null;
 
         return is_bool($decision) ? $decision : throw $this->refuse('evaluation', 'the answer has no decision');
@@ -109,6 +110,7 @@ final readonly class AccessApi implements Decisions, Relationships
             }
             /** @var mixed $result */
             foreach ($results as $result) {
+                /** @var mixed $id */
                 $id = is_array($result) ? ($result['id'] ?? null) : null;
                 if (is_string($id)) {
                     $found[] = $id;
@@ -289,9 +291,12 @@ final readonly class AccessApi implements Decisions, Relationships
 
         /** @var mixed $answer */
         $answer = json_decode((string) $response->getBody(), true);
+        if (!is_array($answer)) {
+            throw $this->refuse($path, 'the answer is not an object');
+        }
 
         /** @var array<string, mixed> $answer */
-        return is_array($answer) ? $answer : throw $this->refuse($path, 'the answer is not an object');
+        return $answer;
     }
 
     private function refuse(string $endpoint, string $reason): NoDecision
