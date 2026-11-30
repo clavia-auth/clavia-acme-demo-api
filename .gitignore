@@ -8,3 +8,4 @@
 .psalm/
 .deptrac.cache
 /.idea/
+/.env
