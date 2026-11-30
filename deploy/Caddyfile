@@ -23,5 +23,5 @@ api.acme.test {
 app.acme.test {
 	tls /certs/acme.pem /certs/acme-key.pem
 	encode zstd gzip
-	reverse_proxy {$ACME_APP_UPSTREAM:host.docker.internal:3000}
+	reverse_proxy {$ACME_APP_UPSTREAM:host.docker.internal:3100}
 }

@@ -41,7 +41,7 @@ services:
     ports:
       - "${ACME_BIND_ADDRESS:-127.0.0.2}:443:443"
     environment:
-      ACME_APP_UPSTREAM: ${ACME_APP_UPSTREAM:-host.docker.internal:3000}
+      ACME_APP_UPSTREAM: ${ACME_APP_UPSTREAM:-host.docker.internal:3100}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
